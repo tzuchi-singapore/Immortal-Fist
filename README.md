@@ -12,6 +12,7 @@ Characters (Higgsfield art → Tripo rigged GLB):
 - **血煞 Xue Sha**: Demon Lord — blood waves & halberd slashes
 - **夜煌 Ye Huang**: Demon Emperor — claws, royal demon beam, sky-splitting slash
 - **紫霄 Zi Xiao**: Violet Thunder Fairy — staff & lightning
+| 龙啸 Long Xiao | Twin dragon sabres | 降龙十八掌 Eighteen Dragon-Subduing Palms |
 
 Touch controls can be resized, faded and dragged anywhere: ⚙ CONTROLS on the select screen or in the pause menu.
 

@@ -742,6 +742,84 @@ export const PROPS = { bell: 'models/bell.glb', dragon: 'models/dragon.glb' };
   });
 }
 
+
+// ---------------- 10. 龙啸 Long Xiao — Twin Dragon Sabres ----------------
+{
+  const st = O(BASE.idle, { rap: 0.7, rar: 0.35, ray: 0.1, rae: 1.45, raw: 0.2, aim: 0.9, aimx: 0.1, aimy: 0.55, aimz: 1, lap: 0.8, lar: 0.3, lay: 0.2, lae: 1.5, law: 0.2, aiml: 0.9, laimx: -0.1, laimy: 0.55, laimz: 1 });
+  const W = weaponPoses(st), K = kickPoses(st);
+  const JADE = 0x3affa0, GOLDD = 0xffcf4a;
+  const L = (p) => leftify(p, st);
+  const xWind = O(both(W.hWind), { cy: 0, hry: -0.4, lar: 1.0, rar: 1.0 });
+  const xCut = O(both(W.hStrike), { cy: 0, hry: -0.1, lay: 0.9, ray: 0.9 });
+  const palmPose = O(st, { rst: 0.3, hry: -0.1, cy: 0.3, cx: 0.3, rap: 1.6, rae: 0.06, raw: 1.2, aim: 0.3, llp: 0.75, llk: 0.8, rlp: -0.55, rlk: 0.2, hz: 0.05 });
+  const spinPose = (a) => O(st, { hry: a, cx: 0.1, rap: 1.5, rar: 1.25, rae: 0.25, lap: 1.5, lar: 1.25, lae: 0.25, aim: 1, aimx: -1, aimy: 0.1, aimz: 0.2, aiml: 1, laimx: 1, laimy: 0.1, laimz: 0.2, llk: 0.6, rlk: 0.6 });
+  const dragonShot = (g, F, o = {}) => { const x0 = F.x + F.dir * (o.dx ?? 0.6), y0 = o.y ?? 1.0, dir = F.dir, v = o.v ?? 7, ph = o.ph ?? 0;
+    return g.flyDragon({ scale: o.scale ?? 1.8, life: o.life ?? 1.3, glow: o.glow ?? JADE, color: o.color ?? 0xffffff, path: (t, p) => p.set(x0 + dir * v * t, y0 + Math.sin(t * 7 + ph) * (o.amp ?? 0.22), Math.sin(t * 5 + ph) * 0.3) }); };
+  const helix = (g, F, o = {}) => { const ph = o.ph ?? 0, R = o.R ?? 0.9, w = o.w ?? 7, vy = o.vy ?? 3.2;
+    return g.flyDragon({ scale: o.scale ?? 1.6, life: o.life ?? 1.2, glow: o.glow ?? JADE, path: (t, p) => p.set(F.x + Math.cos(w * t + ph) * R, (o.y ?? 0.1) + F.y * 0.8 + vy * t, Math.sin(w * t + ph) * R * 0.8) }); };
+  const roar = (g, p, n = 10) => { g.fx.burst(p, JADE, n, 3.5, 0.22, 0.45, { g: 0 }); g.fx.burst(p, GOLDD, n / 2 | 0, 2.5, 0.18, 0.4, { g: 0 }); };
+  ROSTER.push({
+    id: 'dragon', name: 'LONG XIAO', cn: '龙啸', title: '双龙刀侠', sub: 'Twin Dragon Sabre', model: 'models/dragonhero.glb', portrait: 'assets/portrait_dragon.jpg',
+    height: 1.6, dual: true, color: 0x9affc8, trail: JADE, trail2: GOLDD, hp: 1000, walk: 2.5, weapon: true, aura: JADE,
+    stance: st, poses: { ...W, ...K, palmPose, xCut, xWind },
+    moves: {
+      P1: mv({ anim: atk(W.hWind, W.hStrike, W.hFollow, st, [3, 6, 10, 17, 19]), len: 19, trail: [4, 10], cancel: [7, 15], chain: 'P2',
+        hits: [{ f: 6, e: 8, x: [0.2, 1.4], y: [0.5, 1.4], dmg: 38, stun: 15, bstun: 10, push: 1.4, hs: 6, col: JADE, fx: 'slash', ang: -0.2 }] }),
+      P2: mv({ anim: atk(L(W.hWind), L(W.hStrike), L(W.hFollow), st, [3, 6, 10, 18, 20]), len: 20, trailL: [4, 11], cancel: [7, 16], chain: 'P3', vx: [[4, 2], [9, 0]],
+        hits: [{ f: 6, e: 8, x: [0.2, 1.4], y: [0.5, 1.4], dmg: 42, stun: 16, bstun: 11, push: 1.5, hs: 6, col: GOLDD, fx: 'slash', ang: 0.25 }] }),
+      P3: mv({ anim: atk(xWind, xCut, xCut, st, [6, 11, 15, 30, 33]), len: 33, trail: [8, 16], trailL: [8, 16], cancel: [12, 26], vx: [[8, 3], [13, 0]],
+        hits: [{ f: 11, e: 13, x: [0.2, 1.5], y: [0.2, 1.8], dmg: 72, stun: 24, bstun: 14, push: 2.6, kd: true, launch: 5, hs: 10, col: JADE, fx: 'slashBig', ang: 0.8, shake: 0.14 }],
+        ev: [[11, (g, F) => { const p = fwdPos(g, F, 1.0, 1.0); g.fx.slash(p, -0.8, GOLDD, 2.2, F.dir, 0.25, 1.1); roar(g, p, 12); }]] }),
+      K1: mv({ anim: atk(K.fkChamber, K.fkStrike, K.fkStrike, st, [2, 5, 9, 15, 17]), len: 17, cancel: [6, 13], chain: 'K2', snap: 2.6,
+        hits: [{ f: 5, e: 7, x: [0.2, 1.1], y: [0.4, 1.0], dmg: 33, stun: 14, bstun: 10, push: 1.3, hs: 6, col: 0xffffff, fx: 'blunt' }] }),
+      K2: mv({ anim: atk(K.rkChamber, K.rkStrike, K.rkStrike, st, [3, 7, 11, 20, 22]), len: 22, cancel: [8, 18], chain: 'K3', snap: 2.4,
+        hits: [{ f: 7, e: 9, x: [0.2, 1.25], y: [0.6, 1.3], dmg: 46, stun: 17, bstun: 11, push: 1.7, hs: 7, col: 0xffffff, fx: 'blunt' }] }),
+      K3: mv({ anim: atk(K.rkChamber, K.hkStrike, K.hkStrike, st, [4, 10, 14, 26, 28]), len: 28, cancel: [11, 22], snap: 2.4,
+        hits: [{ f: 10, e: 12, x: [0.2, 1.3], y: [0.8, 1.8], dmg: 60, stun: 22, bstun: 13, push: 2.2, launch: 7, juggle: 2, hs: 9, col: 0xffffff, fx: 'blunt' }] }),
+      cP: mv({ anim: atk(W.cWind, W.cStrike, W.cStrike, BASE.crouch, [2, 5, 9, 15, 17]), len: 17, crouch: true, cancel: [6, 14], chain: 'cP', trail: [3, 9],
+        hits: [{ f: 5, e: 7, x: [0.2, 1.3], y: [0.1, 1.0], dmg: 34, stun: 14, bstun: 10, push: 1.3, hs: 6, col: JADE, fx: 'slash', ang: 0.1 }] }),
+      cK: mv({ anim: atk(K.sweepWind, K.sweep, K.sweep, BASE.crouch, [3, 8, 14, 26, 28]), len: 28, crouch: true, cancel: [9, 20],
+        hits: [{ f: 8, e: 11, x: [0.2, 1.4], y: [0, 0.45], dmg: 58, stun: 20, bstun: 12, push: 1.5, low: true, kd: true, hs: 8, col: 0xffffff, fx: 'blunt' }] }),
+      jP: mv({ air: true, anim: [[0, both(W.aWind)], [3, both(W.aWind)], [6, both(W.aStrike)], [20, both(W.aStrike)]], len: 20, trail: [3, 10], trailL: [3, 10],
+        hits: [{ f: 6, e: 10, x: [0.0, 1.3], y: [-0.4, 1.1], dmg: 56, stun: 18, bstun: 12, push: 1.2, ovh: true, hs: 7, col: JADE, fx: 'slash', ang: -1.0 }] }),
+      jK: mv({ air: true, anim: [[0, K.jkStrike], [20, K.jkStrike]], len: 20, snap: 3,
+        hits: [{ f: 4, e: 12, x: [0.0, 1.1], y: [-0.3, 0.7], dmg: 48, stun: 17, bstun: 11, push: 1.2, ovh: true, hs: 7, col: 0xffffff, fx: 'blunt' }] }),
+      SP: mv({ type: 'special', cn: '龙吟刀气', name: 'Dragon Roar Blade Wave', len: 42, trail: [8, 16], trailL: [8, 16], cancel: [14, 32],
+        anim: [[0, xWind], [9, xWind], [13, xCut], [30, xCut], [42, st]],
+        ev: [[13, (g, F) => { roar(g, F.tip(), 10); dragonShot(g, F, { v: 6.5, life: 1.4 }); g.spawnProj(F, 'zone', { x: F.x + F.dir * 1.0, y: 1.0, w: 0.5, h: 0.5, vx: 6.5, dmg: 70, stun: 22, life: 80, col: JADE, fx: 'slashBig', push: 1.6 }); g.sfx('roar'); }]] }),
+      SPF: mv({ type: 'special', cn: '双龙出海', name: 'Twin Dragons Surge', len: 44, trail: [6, 30], trailL: [6, 30], cancel: [28, 38],
+        anim: [[0, xWind], [6, xWind], [10, W.hStrike], [16, L(W.hStrike)], [22, xCut], [34, st], [44, st]], vx: [[6, 7], [26, 0]],
+        hits: [10, 16, 22].map((f, i) => ({ f, e: f + 2, x: [-0.2, 1.4], y: [0.2, 1.7], dmg: i === 2 ? 45 : 28, stun: 24, bstun: 12, push: i === 2 ? 2.4 : 0.15, launch: i === 2 ? 5 : 0, kd: i === 2, hs: i === 2 ? 10 : 6, col: i % 2 ? GOLDD : JADE, fx: 'slash', ang: [-0.3, 0.4, 0.9][i], id: i + 1, chip: 5 })),
+        ev: [[6, (g, F) => { const x0 = F.x; for (const ph of [0, Math.PI]) g.flyDragon({ scale: 1.3, life: 0.9, glow: ph ? GOLDD : JADE, path: (t, p) => p.set(x0 + F.dir * (1 + 8 * t), 1.0 + Math.sin(t * 12 + ph) * 0.45, Math.cos(t * 12 + ph) * 0.45) }); g.sfx('dash'); }]] }),
+      SPD: mv({ type: 'special', cn: '双龙升天', name: 'Double Dragon Uppercut', len: 48, inv: [1, 9], trail: [5, 24], trailL: [5, 24], cancel: [8, 30],
+        anim: [[0, both(W.rWind)], [4, both(W.rWind)], [8, both(W.rStrike)], [24, O(both(W.rStrike), { ground: 0 })], [36, BASE.jumpTuck], [48, st]],
+        jump: { f: 7, vy: 11.5, vx: 1.0 }, airUntilLand: true,
+        hits: [{ f: 6, e: 9, x: [0.1, 1.2], y: [0.2, 1.9], dmg: 60, stun: 24, launch: 9, juggle: 2, hs: 8, col: JADE, fx: 'slash', ang: 1.4, id: 1 },
+          { f: 11, e: 19, x: [-0.2, 1.1], y: [0.3, 2.5], dmg: 52, stun: 30, launch: 12, kd: true, hs: 9, col: GOLDD, fx: 'slashBig', ang: 1.5, id: 2, air: true }],
+        ev: [[7, (g, F) => { helix(g, F, { ph: 0, glow: JADE }); helix(g, F, { ph: Math.PI, glow: GOLDD }); g.fx.ring(V(F.x, 0.05, 0), JADE, 0.3, 2.4, 0.35, true); g.sfx('roar'); }]] }),
+      SPB: mv({ type: 'special', cn: '龙卷风', name: 'Spinning Dragon Tornado', len: 52, trail: [6, 40], trailL: [6, 40], cancel: [38, 46],
+        anim: (() => { const k = [[0, st]]; for (let i = 1; i <= 12; i++) k.push([6 + i * 2.6, spinPose(i * Math.PI / 2)]); k.push([52, st]); return k; })(),
+        hits: [10, 17, 24, 31, 38].map((f, i) => ({ f, e: f + 3, x: [-1.1, 1.3], y: [0.0, 1.8], dmg: i === 4 ? 40 : 18, stun: 26, bstun: 10, push: i === 4 ? 2.6 : -0.4, launch: i === 4 ? 7 : 0, kd: i === 4, hs: 5, col: JADE, fx: 'slash', ang: i * 0.9, id: i + 1, chip: 3, air: true })),
+        ev: [[6, (g, F) => { g.flyDragon({ scale: 2.2, life: 1.1, glow: JADE, path: (t, p) => p.set(F.x + Math.cos(t * 7) * 1.1, 0.5 + t * 0.9, Math.sin(t * 7) * 0.9) }); g.tornado(F, 0, 1.2, 0.9, false, 0x9affd0); g.sfx('roar'); }]] }),
+      SPA: mv({ type: 'special', air: true, cn: '龙坠', name: 'Diving Dragon Cleave', len: 40, trail: [3, 40], trailL: [3, 40], dive: { vx: 6, vy: -12, f: 6 },
+        anim: [[0, both(W.aWind)], [6, O(both(W.aStrike), { aimx: 0, aimy: -1, aimz: 0.6, laimx: 0, laimy: -1, laimz: 0.6 })], [40, both(W.aStrike)]],
+        hits: [{ f: 6, e: 40, x: [-0.1, 1.0], y: [-0.5, 0.8], dmg: 70, stun: 22, bstun: 14, push: 1.5, ovh: true, hs: 9, col: JADE, fx: 'slash', ang: -1.2 }],
+        land: (g, F) => { g.fx.ring(V(F.x, 0.05, 0), JADE, 0.3, 3, 0.4, true); roar(g, V(F.x, 0.3, 0.3), 14); g.shake(0.1); } }),
+      SUPER: mv({ type: 'super', cn: '苍龙九斩', name: 'Azure Dragon Nine Slashes', len: 100, inv: [0, 12], trail: [8, 70], trailL: [8, 70],
+        anim: (() => { const a = [[0, xWind], [8, xWind]]; for (let i = 0; i < 9; i++) a.push([10 + i * 5, i % 2 ? L(W.hStrike) : W.hStrike], [12 + i * 5, i % 2 ? L(W.hWind) : W.hWind]); a.push([58, xWind], [64, xCut], [84, xCut], [100, st]); return a; })(),
+        vx: [[8, 11], [12, 0.8], [56, 0]],
+        hits: [...Array(9)].map((_, i) => ({ f: 11 + i * 5, e: 12 + i * 5, x: [-0.3, 1.5], y: [0, 2.4], dmg: 18, stun: 34, launch: 0, push: 0.1, hs: 4, col: i % 2 ? GOLDD : JADE, fx: 'slash', ang: (i % 2 ? 0.6 : -0.6), id: 60 + i, air: true, chip: 3 }))
+          .concat([{ f: 66, e: 70, x: [-0.3, 2.4], y: [0, 3], dmg: 120, stun: 40, launch: 13, kd: true, hs: 16, col: JADE, fx: 'slashBig', ang: 0.8, id: 80, air: true, shake: 0.25, chip: 14 }]),
+        ev: [[10, (g, F) => helix(g, F, { ph: 0, scale: 1.4, vy: 1.2, life: 1.0 })], [64, (g, F) => { dragonShot(g, F, { scale: 3.2, v: 9, life: 1.4, dx: -1.5, amp: 0.35 }); g.flash(0xc8ffe0, 0.3); g.sfx('roar'); }]] }),
+      ULTRA: mv({ type: 'ultra', cn: '降龙十八掌', name: 'Eighteen Dragon-Subduing Palms', len: 52, inv: [0, 24],
+        anim: [[0, xWind], [6, xWind], [10, xCut], [52, st]], vx: [[6, 15], [16, 0]],
+        ev: [[6, (g, F) => { g.afterImage(F, 5, 0x1a8a5a); g.sfx('dash'); }]],
+        hits: [{ f: 6, e: 22, x: [-0.3, 3.2], y: [-0.2, 3.0], grab: true, air: true }],
+        cinema: 'ultraDragon' }),
+    },
+  });
+}
+
 // expose poses for sheet testing
 export const POSES = {};
 for (const R of ROSTER) for (const k in R.poses) { POSES[k] = POSES[k] || {}; POSES[k][R.id] = R.poses[k]; }

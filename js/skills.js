@@ -689,6 +689,31 @@ export function installSkills(Game, E) {
       if (t === 112) { g.flash(0xd6a8ff, 0.6); g.shake(0.45); fx.hit(V(D.x, D.y + 0.9, 0.4), 0xb86bff, 2.6); fx.burst(V(D.x, D.y + 0.9, 0.4), 0x5affc8, 40, 6, 0.3, 0.8, { g: 0 }); fx.inkSplash(V(D.x, D.y + 1, 0.4), 0x150520, 5); dmgTick(g, A, D, 160); sfx('ko'); }
       if (t === 130) { D.state = 'airhit'; D.vy = 7; D.pushV = A.dir * 5; A.wsT = 1; return true; }
     },
+    // ---------- Long Xiao: Eighteen Dragon-Subduing Palms ----------
+    ultraDragon(g, A, D, t, s) {
+      if (t === 1) { g.cineDark = true; s.cx = D.x; s.n = 0; }
+      const cx = s.cx; D.x = cx; D.heldPose = t % 10 < 5 ? BASE.airHurt : BASE.hurtHigh;
+      if (t < 60) { D.y += (1.0 - D.y) * 0.1; cam(g, V(cx + Math.sin(t * 0.04) * 1.5, 1.5, 6.0), V(cx, 1.1, 0), 36, 3); }
+      if (t >= 6 && t < 56 && t % 6 === 0) {   // sabre combo from both sides
+        const i = (t - 6) / 6 | 0, side = i % 2 ? 1 : -1; A.x = cx + side * 1.15; A.y = Math.max(0, D.y - 0.3); A.dir = -side;
+        A.cinePose = O(i % 2 ? leftifyCine(A) : W(A, 'hStrike'), { ground: 0 });
+        fx.slash(V(cx, D.y + 1.0, 0.35), rnd(-1.3, 1.3), i % 2 ? 0xffcf4a : 0x3affa0, 2.2, 1, 0.2, 1.0); fx.sparks(V(cx, D.y + 1.0, 0.4), 0xd8fff0, 8, 7); dmgTick(g, A, D, 12); sfx('slash');
+      }
+      if (t === 60) { A.x = cx - 2.2; A.y = 0; A.dir = 1; D.y = 0.9; A.cinePose = W(A, 'palmPose'); cam(g, V(cx - 1.1, 1.8, 7.5), V(cx - 1.1, 1.3, 0), 40, 3); g.ui.moveName(A, '降龙十八掌', 'Eighteen Dragon-Subduing Palms'); }
+      if (t >= 62 && t < 120 && t % 6 === 2) {  // palms — each releases a dragon
+        s.n++; A.cinePose = O(W(A, 'palmPose'), s.n % 2 ? { rst: 0.4 } : { rap: 1.0, rae: 1.6, lst: 0.4, lap: 1.6, lae: 0.06, law: 1.2 });
+        const y0 = 1.0 + rnd(-0.3, 0.4), ph = rnd(0, 6.28), col = s.n % 2 ? 0xffcf4a : 0x3affa0, ax = A.x + 0.5;
+        g.flyDragon({ scale: 1.3, life: 0.7, glow: col, path: (tt, p) => p.set(ax + 6.5 * tt, y0 + Math.sin(tt * 9 + ph) * 0.3, Math.sin(tt * 7 + ph) * 0.4) });
+        g.palmPrint(A, 0.6, 1.0, 0.8); dmgTick(g, A, D, 10); D.flashT = 2; g.shake(0.05); sfx('hit', 0.7);
+        if (s.n % 3 === 0) g.ui.popText(A, (s.n) + ' 掌');
+      }
+      if (t === 124) { A.cinePose = O(W(A, 'palmPose'), { rst: 0.5, lst: 0.5, lap: 1.6, lae: 0.05, law: 1.3 }); g.flash(0xd8ffe8, 0.5); sfx('ultra');
+        const ax = A.x; g.flyDragon({ scale: 5.5, life: 1.6, glow: 0xffcf4a, color: 0xfff2c0, path: (tt, p) => p.set(ax + 9 * tt, 1.2 + Math.max(0, tt - 0.35) * 6 + Math.sin(tt * 4) * 0.3, Math.sin(tt * 3) * 0.6) });
+        cam(g, V(cx, 2.2, 10), V(cx, 2.0, 0), 44, 3); s.n = 18; g.ui.popText(A, '十八掌!'); }
+      if (t === 138) { fx.hit(V(cx, D.y + 0.9, 0.4), 0xffcf4a, 2.4); dmgTick(g, A, D, 150); g.shake(0.5); sfx('hitBig'); sfx('ko'); }
+      if (t > 138) D.y += 0.12;
+      if (t === 170) { D.state = 'airhit'; D.vy = 4; D.pushV = 4; A.y = 0; return true; }
+    },
     // ---------- Zi Xiao: Ten-Thousand Thunder Heavenly Punishment ----------
     ultraMage(g, A, D, t, s) {
       if (t === 1) { g.cineDark = true; s.cx = D.x; g.stormClouds(D.x, 2.8); sfx('ultra'); }

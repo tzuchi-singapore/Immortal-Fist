@@ -45,6 +45,7 @@ export function sfx(name, power = 1) {
     case 'blood': noise(t, 0.35, 900, 200, 1.2, 0.5); tone(t, 0.4, 90, 40, 'sawtooth', 0.15); break;
     case 'thunder': noise(t, 0.08, 9000, 4000, 1, 0.8); noise(t + 0.02, 1.2, 1200, 60, 0.6, 0.9, 'lowpass'); tone(t, 0.9, 70, 30, 'sawtooth', 0.25); break;
     case 'zap': noise(t, 0.15, 7000, 2500, 2, 0.4); tone(t, 0.12, 1800, 300, 'square', 0.06); break;
+    case 'roar': tone(t, 0.9, 140, 70, 'sawtooth', 0.18); tone(t, 0.9, 147, 74, 'sawtooth', 0.14); noise(t, 0.8, 600, 200, 1, 0.4, 'lowpass'); break;
     case 'focus': tone(t, 0.6, 300, 900, 'sine', 0.15); noise(t, 0.5, 500, 2000, 2, 0.15); break;
   }
 }

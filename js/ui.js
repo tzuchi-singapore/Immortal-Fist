@@ -293,6 +293,7 @@ const QUOTES = {
   soul: '万魂归幡，汝亦不例外。Every soul returns to my banner — yours too.',
   axe: '风起之处，斧光所至。Where the wind rises, my axes follow.',
   monk: '阿弥陀佛，施主承让了。Amitabha — thank you for the lesson, friend.',
+  dragon: '双龙出鞘，天下无敌。When twin dragons leave their sheaths, none stand before them.',
   mage: '雷霆所指，万邪辟易。Where my thunder points, all evil scatters.',
   lord: '天裂之处，便是尔等归途。Where the heavens split, your road to hell begins.',
   demon: '血海无涯，众生皆为吾食。The sea of blood is endless — and you are its tide.',
