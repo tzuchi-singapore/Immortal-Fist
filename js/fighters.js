@@ -449,6 +449,8 @@ export const PROPS = { bell: 'models/bell.glb' };
   const twin = O(st, { lst: 0.4, rst: 0.4, cx: 0.35, hz: 0.06, lap: 1.5, lar: -0.15, lae: 0.1, law: 1.35, rap: 1.5, rar: -0.15, rae: 0.1, raw: 1.35, llp: 0.85, llk: 0.95, rlp: -0.6, rlk: 0.2 });
   const pray = O(st, { cx: 0.05, nx: 0.15, lap: 1.1, lay: 0.85, lae: 1.9, law: 1.2, rap: 1.1, ray: 0.85, rae: 1.9, raw: 1.2, llk: 0.4, rlk: 0.35 });
   const shine = (g, p, n = 12) => { g.fx.burst(p, GOLD, n, 3, 0.25, 0.55, { g: 0 }); g.fx.burst(p, 0xffffff, n / 2, 2, 0.15, 0.4, { g: 0 }); };
+  const drill = (a) => O(st, { ground: 0, hy: 0.22, hrx: 1.35, cy: a, nx: -0.6, lap: 2.9, lar: 0.1, lae: 0.6, rap: 2.9, rar: 0.1, rae: 0.6, llp: -1.25, llk: 0.25, rlp: -1.3, rlk: 0.3 });
+  const spinKick = (a) => O(st, { ground: 0, hry: a, cx: -0.25, nx: 0.15, rlp: 1.6, rlr: 0.7, rlk: 0.08, llp: 0.5, llk: 1.7, lap: 1.0, lar: 1.0, lae: 0.6, rap: 0.9, rar: 1.1, rae: 0.6 });
   ROSTER.push({
     id: 'monk', name: 'MING JUE', cn: '明觉', title: '金刚掌僧', sub: 'Vajra Palm Monk', model: 'models/monk.glb', portrait: 'assets/portrait_monk.jpg',
     height: 1.52, stretch: 0.22, fist: true, color: 0xffe08a, trail: GOLD, trail2: GOLD2, hp: 1000, walk: 2.3, aura: GOLD,
@@ -480,15 +482,19 @@ export const PROPS = { bell: 'models/bell.glb' };
       SP: mv({ type: 'special', cn: '金刚掌', name: 'Vajra Palm', len: 40, cancel: [14, 30], fistTrail: 'R', trail: [8, 16],
         anim: [[0, palmWind], [9, palmWind], [13, palmR], [28, palmR], [40, st]],
         ev: [[13, (g, F) => { shine(g, V(F.x + F.dir * 0.8, 0.95, 0.3), 12); g.spawnProj(F, 'palm', { x: F.x + F.dir * 0.9, y: 0.95, vx: 6.5, dmg: 70, stun: 22 }); g.sfx('whoosh'); }]] }),
-      SPF: mv({ type: 'special', cn: '罗汉冲', name: 'Arhat Charge', len: 44, armor: [4, 20], cancel: [22, 32], fistTrail: 'B', trail: [8, 24],
-        anim: [[0, palmWind], [8, palmWind], [11, O(twin, { hz: 0.1, cx: 0.55, llp: 1.0, llk: 1.0, rlp: -0.9, rlk: 0.1 })], [24, twin], [36, st], [44, st]],
-        vx: [[8, 10], [22, 0]],
-        hits: [{ f: 11, e: 22, x: [0.1, 1.3], y: [0.3, 1.5], dmg: 90, stun: 28, bstun: 16, push: 3.0, kd: true, launch: 5, hs: 12, col: GOLD, fx: 'bluntBig', chip: 10, shake: 0.14 }],
-        ev: [[8, (g, F) => { g.goldenBell(F, 0.6, 0.55); g.afterImage(F, 6, 0xffd25a); g.sfx('dash'); }]] }),
-      SPD: mv({ type: 'special', cn: '金钟罩', name: 'Golden Bell Shield', len: 46, inv: [1, 14], cancel: [14, 20],
-        anim: [[0, pray], [6, pray], [10, O(BASE.castUp, { lap: 2.6, rap: 2.6, law: 1.2, raw: 1.2 })], [30, O(BASE.castUp, { lap: 2.6, rap: 2.6 })], [46, st]],
-        hits: [{ f: 8, e: 14, x: [-0.8, 1.2], y: [0, 2.4], dmg: 85, stun: 30, launch: 10, kd: true, juggle: 2, hs: 10, col: GOLD, fx: 'bluntBig', air: true }],
-        ev: [[8, (g, F) => { g.goldenBell(F, 0.9, 0.7, true); g.fx.ring(V(F.x, 1.0, 0.3), GOLD, 0.4, 4, 0.45); g.sfx('block'); g.sfx('rise'); }]] }),
+      SPF: mv({ type: 'special', cn: '罗汉钻', name: 'Arhat Drill Headbutt', len: 50, cancel: [40, 46], fistTrail: 'B', trail: [8, 36],
+        anim: (() => { const k = [[0, O(st, { cx: 0.5, hy: -0.05, llk: 1.2, rlk: 1.2 })], [7, O(st, { cx: 0.6, hy: -0.06, llk: 1.3, rlk: 1.3 })]];
+          for (let i = 0; i <= 8; i++) k.push([10 + i * 3.4, drill(i * Math.PI * 0.75)]);
+          k.push([40, O(st, { cx: 0.3 })], [50, st]); return k; })(),
+        vx: [[9, 8.5], [37, 0]],
+        hits: [12, 21, 30].map((f, i) => ({ f, e: f + 3, x: [-0.2, 1.1], y: [0.3, 1.4], dmg: i === 2 ? 45 : 28, stun: 26, bstun: 12, push: i === 2 ? 2.6 : 0.15, launch: i === 2 ? 5 : 0, kd: i === 2, hs: i === 2 ? 10 : 6, col: GOLD, fx: i === 2 ? 'bluntBig' : 'blunt', id: i + 1, chip: 5 })),
+        ev: [[9, (g, F) => { g.afterImage(F, 2, 0x6a4a10); g.sfx('dash'); }], ...[14, 24, 34].map(f => [f, (g, F) => { g.fx.ring(V(F.x + F.dir * 0.7, 0.85, 0.3), GOLD, 0.2, 1.0, 0.18, false, 0.6); g.fx.burst(V(F.x - F.dir * 0.3, 0.85, 0.3), GOLD, 4, 2, 0.15, 0.3, { g: 0 }); }])] }),
+      SPD: mv({ type: 'special', cn: '少林旋风腿', name: 'Shaolin Whirlwind Kick', len: 48, inv: [1, 9], cancel: [10, 14],
+        anim: [[0, O(BASE.jumpSquat, { lap: 1.0, lae: 1.6, rap: 1.0, rae: 1.6 })], [5, O(BASE.jumpSquat)], [8, spinKick(0)], [13, spinKick(Math.PI)], [18, spinKick(Math.PI * 2)], [23, spinKick(Math.PI * 3)], [30, O(BASE.jumpTuck, { hry: Math.PI * 4 })], [40, O(BASE.land)], [48, st]],
+        jump: { f: 6, vy: 10.5, vx: 1.4 }, airUntilLand: true,
+        hits: [{ f: 7, e: 11, x: [-0.3, 1.2], y: [0.2, 1.8], dmg: 55, stun: 24, launch: 9, juggle: 2, hs: 8, col: GOLD, fx: 'bluntBig', id: 1, air: true },
+          { f: 15, e: 21, x: [-0.4, 1.2], y: [0.3, 2.4], dmg: 50, stun: 30, launch: 11, kd: true, hs: 9, col: GOLD, fx: 'bluntBig', id: 2, air: true }],
+        ev: [[7, (g, F) => { g.fx.ring(V(F.x, 0.05, 0), GOLD, 0.3, 2.4, 0.35, true); g.sfx('rise'); }], ...[9, 14, 19].map(f => [f, (g, F) => { g.fx.slash(V(F.x + F.dir * 0.2, F.y + 0.7, 0.3), 0.3, GOLD, 2.2, F.dir, 0.22, 1.2); g.fx.burst(V(F.x, F.y + 0.6, 0.3), GOLD, 8, 3, 0.2, 0.4, { g: 0 }); g.sfx('swing'); }])] }),
       SPB: mv({ type: 'special', cn: '六字真言', name: 'Six-Syllable Mantra', len: 48, cancel: [24, 36],
         anim: [[0, pray], [12, pray], [16, O(pray, { cx: -0.1, nx: 0.2 })], [40, pray], [48, st]],
         ev: [[12, (g, F) => { g.mantraRing(F, 0.9); g.sfx('ghost'); }]] }),
@@ -577,6 +583,85 @@ export const PROPS = { bell: 'models/bell.glb' };
         ev: [[18, (g, F) => { for (let i = 0; i < 6; i++) setTimeout(() => g.bloodSpikes(F.x + F.dir * (0.8 + i * 0.55), 3, 1.0 + i * 0.12), i * 50); g.shake(0.2); g.sfx('blood'); }]],
         hits: [{ f: 18, e: 32, x: [0.2, 4.0], y: [0, 1.8], grab: true, air: true }],
         cinema: 'ultraDemon' }),
+    },
+  });
+}
+
+
+// ---------------- 8. 夜煌 Ye Huang — Demon Emperor ----------------
+{
+  const st = O(BASE.idle, { hy: -0.01, cx: 0.12, rap: 0.75, rar: 0.3, ray: 0.15, rae: 1.3, raw: 0.15, aim: 0.95, aimx: 0.1, aimy: 0.45, aimz: 1, lap: 0.9, lar: 0.35, lay: 0.25, lae: 1.4, law: 0.9 });
+  const W = weaponPoses(st), K = kickPoses(st);
+  const CR = 0xff3050, VIO = 0x6a1a8a;
+  const clawWind = O(st, { hry: -0.2, cy: 0.35, lap: 1.6, lar: 0.9, lay: -0.3, lae: 1.0, law: 1.0 });
+  const clawL = O(st, { hry: -0.65, cy: -0.4, cx: 0.3, lap: 1.35, lar: 0.0, lay: 0.85, lae: 0.25, law: 0.9, llp: 0.7, llk: 0.8, rlp: -0.45, rlk: 0.3 });
+  const beamPose = O(st, { hry: -0.15, cy: -0.1, cx: 0.1, lap: 1.55, lar: 0.05, lay: 0.15, lae: 0.05, law: 1.3, llp: 0.55, llk: 0.75, rlp: -0.5, rlk: 0.4 });
+  const aura = (g, p, n = 10) => { g.fx.burst(p, CR, n, 3, 0.22, 0.5, { g: 0 }); g.fx.burst(p, VIO, n / 2 | 0, 2, 0.3, 0.6, { g: 0 }); };
+  ROSTER.push({
+    id: 'lord', name: 'YE HUANG', cn: '夜煌', title: '九幽魔皇', sub: 'Demon Emperor of the Nine Hells', model: 'models/demon2.glb', portrait: 'assets/portrait_lord.jpg',
+    height: 1.64, color: 0xff7a8a, trail: CR, trail2: VIO, hp: 1000, walk: 2.3, weapon: true, aura: CR,
+    stance: st, poses: { ...W, ...K, clawL, clawWind, beamPose },
+    moves: {
+      P1: mv({ anim: atk(W.hWind, W.hStrike, W.hFollow, st, [3, 6, 10, 17, 19]), len: 19, trail: [4, 10], cancel: [7, 15], chain: 'P2',
+        hits: [{ f: 6, e: 8, x: [0.2, 1.45], y: [0.4, 1.4], dmg: 40, stun: 15, bstun: 10, push: 1.5, hs: 6, col: CR, fx: 'slash', ang: -0.2 }] }),
+      P2: mv({ anim: atk(clawWind, clawL, clawL, st, [3, 6, 10, 18, 20]), len: 20, cancel: [7, 16], chain: 'P3', vx: [[4, 2], [9, 0]], snap: 2.6,
+        hits: [{ f: 6, e: 8, x: [0.2, 1.2], y: [0.5, 1.4], dmg: 46, stun: 17, bstun: 11, push: 1.6, hs: 7, col: CR, fx: 'blunt' }],
+        ev: [[6, (g, F) => g.clawMarks(F.x + F.dir * 0.9, 1.0, F.dir, 1)]] }),
+      P3: mv({ anim: atk(W.vWind, W.vStrike, W.vFollow, st, [6, 11, 15, 30, 33]), len: 33, trail: [8, 16], cancel: [12, 26], vx: [[8, 3], [13, 0]],
+        hits: [{ f: 11, e: 13, x: [0.2, 1.6], y: [0.0, 1.9], dmg: 76, stun: 24, bstun: 14, push: 2.6, kd: true, launch: 5, hs: 10, col: CR, fx: 'slashBig', ang: -1.25, shake: 0.14 }],
+        ev: [[11, (g, F) => aura(g, fwdPos(g, F, 1.1, 0.3), 14)]] }),
+      K1: mv({ anim: atk(K.fkChamber, K.fkStrike, K.fkStrike, st, [2, 5, 9, 15, 17]), len: 17, cancel: [6, 13], chain: 'K2', snap: 2.6,
+        hits: [{ f: 5, e: 7, x: [0.2, 1.1], y: [0.4, 1.0], dmg: 34, stun: 14, bstun: 10, push: 1.3, hs: 6, col: CR, fx: 'blunt' }] }),
+      K2: mv({ anim: atk(K.rkChamber, K.rkStrike, K.rkStrike, st, [3, 7, 11, 20, 22]), len: 22, cancel: [8, 18], chain: 'K3', snap: 2.4,
+        hits: [{ f: 7, e: 9, x: [0.2, 1.25], y: [0.6, 1.3], dmg: 48, stun: 17, bstun: 11, push: 1.7, hs: 7, col: CR, fx: 'blunt' }] }),
+      K3: mv({ anim: atk(W.rWind, W.rStrike, W.rStrike, st, [5, 10, 14, 27, 29]), len: 29, cancel: [11, 23], trail: [6, 15],
+        hits: [{ f: 10, e: 12, x: [0.2, 1.5], y: [0.3, 2.2], dmg: 60, stun: 22, bstun: 13, push: 2.2, launch: 8, juggle: 2, hs: 9, col: CR, fx: 'slash', ang: 1.4 }] }),
+      cP: mv({ anim: atk(BASE.crouch, O(BASE.crouch, { lap: 1.4, lae: 0.2, law: 0.9 }), null, BASE.crouch, [2, 5, 9, 15, 17]), len: 17, crouch: true, cancel: [6, 14], chain: 'cP', snap: 2.8,
+        hits: [{ f: 5, e: 7, x: [0.2, 1.1], y: [0.1, 0.9], dmg: 34, stun: 14, bstun: 10, push: 1.3, hs: 6, col: CR, fx: 'blunt' }],
+        ev: [[5, (g, F) => g.clawMarks(F.x + F.dir * 0.8, 0.5, F.dir, 0.7)]] }),
+      cK: mv({ anim: atk(K.sweepWind, K.sweep, K.sweep, BASE.crouch, [3, 8, 14, 26, 28]), len: 28, crouch: true, cancel: [9, 20],
+        hits: [{ f: 8, e: 11, x: [0.2, 1.4], y: [0, 0.45], dmg: 58, stun: 20, bstun: 12, push: 1.5, low: true, kd: true, hs: 8, col: CR, fx: 'blunt' }] }),
+      jP: mv({ air: true, anim: [[0, W.aWind], [3, W.aWind], [6, W.aStrike], [20, W.aStrike]], len: 20, trail: [3, 10],
+        hits: [{ f: 6, e: 10, x: [0.0, 1.4], y: [-0.4, 1.1], dmg: 56, stun: 18, bstun: 12, push: 1.2, ovh: true, hs: 7, col: CR, fx: 'slash', ang: -1.0 }] }),
+      jK: mv({ air: true, anim: [[0, K.jkStrike], [20, K.jkStrike]], len: 20, snap: 3,
+        hits: [{ f: 4, e: 12, x: [0.0, 1.1], y: [-0.3, 0.7], dmg: 48, stun: 17, bstun: 11, push: 1.2, ovh: true, hs: 7, col: CR, fx: 'blunt' }] }),
+      SP: mv({ type: 'special', cn: '魔皇冲霄炮', name: 'Royal Demon Beam', len: 56, cancel: [30, 46],
+        anim: [[0, O(st, { lap: 0.8, lae: 2.2, law: 1.2, cy: -0.3 })], [14, O(st, { lap: 0.9, lae: 2.3, law: 1.2, cy: -0.35 })], [17, beamPose], [46, beamPose], [56, st]],
+        ev: [[4, (g, F) => { const p = F.rig.bones.LeftHand.getWorldPosition(V()); g.fx.glow(p, CR, 0.3, 1.6, 0.4); g.fx.burst(p, VIO, 10, 1.5, 0.25, 0.5, { g: 0 }); g.sfx('ghost'); }], [17, (g, F) => { g.demonBeam(F, 6.5, 0.6); g.sfx('ultra'); }]] }),
+      SPF: mv({ type: 'special', cn: '魔爪裂空', name: 'Demon Claw Rend', len: 40, cancel: [22, 30], snap: 2.6,
+        anim: [[0, clawWind], [6, clawWind], [9, O(clawL, { hz: 0.08 })], [14, O(W.hStrike, { hz: 0.05 })], [22, clawL], [32, st], [40, st]], vx: [[6, 9], [16, 0]], trail: [12, 18],
+        hits: [{ f: 9, e: 11, x: [0.1, 1.2], y: [0.4, 1.5], dmg: 40, stun: 22, bstun: 12, push: 0.3, hs: 7, col: CR, fx: 'blunt', id: 1, chip: 5 },
+          { f: 14, e: 16, x: [0.1, 1.5], y: [0.3, 1.6], dmg: 55, stun: 24, bstun: 14, push: 2.4, kd: true, launch: 5, hs: 10, col: CR, fx: 'slashBig', ang: 0.4, id: 2, chip: 6 }],
+        ev: [[7, (g, F) => { g.afterImage(F, 4, 0x6a1a3a); g.sfx('dash'); }], [9, (g, F) => g.clawMarks(F.x + F.dir * 0.8, 1.0, F.dir, 1.2)]] }),
+      SPD: mv({ type: 'special', cn: '魔焰升斩', name: 'Infernal Rising Slash', len: 46, inv: [1, 8], trail: [5, 22], cancel: [10, 13],
+        anim: [[0, W.rWind], [4, W.rWind], [8, W.rStrike], [22, O(W.rStrike, { ground: 0 })], [34, BASE.jumpTuck], [46, st]],
+        jump: { f: 7, vy: 11, vx: 1.2 }, airUntilLand: true,
+        hits: [{ f: 6, e: 9, x: [0.1, 1.3], y: [0.2, 1.8], dmg: 60, stun: 24, launch: 9, juggle: 2, hs: 8, col: CR, fx: 'slash', ang: 1.4, id: 1 },
+          { f: 10, e: 18, x: [0.0, 1.2], y: [0.3, 2.4], dmg: 50, stun: 30, launch: 11, kd: true, hs: 8, col: VIO, fx: 'slashBig', ang: 1.5, id: 2, air: true }],
+        ev: [[7, (g, F) => { aura(g, V(F.x, 0.3, 0.3), 16); g.fx.ring(V(F.x, 0.05, 0), CR, 0.3, 2.2, 0.35, true); g.sfx('rise'); }]] }),
+      SPB: mv({ type: 'special', cn: '噬魂魔爪', name: 'Soul-Rending Claw', len: 44, cancel: [20, 30],
+        anim: [[0, O(st, { lap: 2.7, lar: 0.3, lae: 0.8, law: 1.0, cx: -0.15 })], [10, O(st, { lap: 2.8, lae: 0.8, law: 1.0, cx: -0.2 })], [14, O(clawL, { lap: 0.9, cx: 0.5 })], [34, clawL], [44, st]],
+        ev: [[14, (g, F) => { const o = g.opp(F); const x = F.x + F.dir * Math.min(3.0, Math.max(1.2, Math.abs(o.x - F.x)));
+          const claw = new THREE.Group(); const mat = new THREE.MeshBasicMaterial({ color: 0xc0204a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
+          for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.08, 1.4, 5), mat); c.position.set((i - 1.5) * 0.22, 0, 0); c.rotation.z = Math.PI + (i - 1.5) * 0.12; claw.add(c); }
+          claw.add(Object.assign(new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), mat), {}));
+          claw.position.set(x, 4, 0.2); meshFx(g.fx, claw, 0.6, (m, k) => { m.position.y = k < 0.3 ? 4 - k / 0.3 * 3.2 : 0.8; m.scale.setScalar(k > 0.7 ? (1 - k) / 0.3 : 1); });
+          setTimeout(() => { g.clawMarks(x, 0.9, F.dir, 1.4); g.shake(0.12); }, 170);
+          g.spawnProj(F, 'zone', { x, y: 1.0, w: 0.55, h: 1.0, dmg: 78, stun: 26, life: 24, activeFrom: 9, activeTo: 16, col: CR, fx: 'bluntBig', launch: 0, kd: true, push: 1.2 }); g.sfx('ghost'); }]] }),
+      SPA: mv({ type: 'special', air: true, cn: '魔翼坠', name: 'Demon Wing Dive', len: 40, trail: [3, 40], dive: { vx: 6, vy: -12, f: 6 },
+        anim: [[0, W.aWind], [6, O(W.aStrike, { aimx: 0, aimy: -1, aimz: 0.6 })], [40, O(W.aStrike, { aimx: 0, aimy: -1, aimz: 0.6 })]],
+        hits: [{ f: 6, e: 40, x: [-0.1, 1.0], y: [-0.5, 0.8], dmg: 70, stun: 22, bstun: 14, push: 1.5, ovh: true, hs: 9, col: CR, fx: 'slash', ang: -1.2 }],
+        land: (g, F) => { g.fx.ring(V(F.x, 0.05, 0), CR, 0.3, 3, 0.4, true); aura(g, V(F.x, 0.2, 0.3), 14); g.shake(0.1); } }),
+      SUPER: mv({ type: 'super', cn: '魔皇千斩', name: 'Demon Emperor Thousand Cuts', len: 104, inv: [0, 12], trail: [8, 60],
+        anim: (() => { const a = [[0, W.tWind], [8, W.tWind]]; for (let i = 0; i < 10; i++) a.push([10 + i * 5, i % 3 === 1 ? clawL : i % 2 ? W.bStrike : W.hStrike], [12 + i * 5, i % 3 === 1 ? clawWind : W.hWind]); a.push([62, O(st, { lap: 0.8, lae: 2.2 })], [70, beamPose], [94, beamPose], [104, st]); return a; })(),
+        vx: [[8, 11], [12, 0.8], [60, 0]],
+        hits: [...Array(10)].map((_, i) => ({ f: 11 + i * 5, e: 12 + i * 5, x: [-0.3, 1.5], y: [0, 2.4], dmg: 17, stun: 34, launch: 0, push: 0.1, hs: 4, col: CR, fx: i % 3 === 1 ? 'blunt' : 'slash', ang: (i % 2 ? 0.6 : -0.6), id: 60 + i, air: true, chip: 3 })),
+        ev: [...[16, 31, 46].map(f => [f, (g, F) => g.clawMarks(F.x + F.dir * 0.9, 1.0, F.dir, 1.2)]), [70, (g, F) => { g.demonBeam(F, 7, 0.55); const z = g.projs[g.projs.length - 1]; if (z) { z.type = 'super'; z.dmg = 40; z.kdLast = true; } g.flash(0xff5060, 0.3); }]] }),
+      ULTRA: mv({ type: 'ultra', cn: '魔皇·裂天', name: 'Heaven-Splitting Demon Blade', len: 52, inv: [0, 22],
+        anim: [[0, W.tWind], [10, W.tWind], [14, W.tStrike], [52, st]], vx: [[10, 14], [20, 0]],
+        ev: [[10, (g, F) => { g.afterImage(F, 6, 0x6a1a3a); g.sfx('dash'); }]],
+        hits: [{ f: 13, e: 22, x: [-0.2, 1.5], y: [0, 2.2], grab: true, air: true }],
+        cinema: 'ultraLord' }),
     },
   });
 }

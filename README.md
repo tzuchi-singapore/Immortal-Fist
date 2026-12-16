@@ -10,6 +10,7 @@ Characters (Higgsfield art → Tripo rigged GLB):
 - **凌风 Ling Feng**: Gale Twin Axes (wind)
 - **明觉 Ming Jue**: Vajra Palm & Mantra (golden temple bell)
 - **血煞 Xue Sha**: Demon Lord — blood waves & halberd slashes
+- **夜煌 Ye Huang**: Demon Emperor — claws, royal demon beam, sky-splitting slash
 
 ## Controls
 Touch: joystick (left) · P / K / SP / F buttons (right) · tap the SUPER gauge or the ULTRA orb.

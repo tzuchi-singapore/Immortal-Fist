@@ -185,7 +185,7 @@ class Fighter {
     else if (this.state === 'focus') this.updateFocus(pad);
     this.physics();
   }
-  toStand() { const c = this.rig.cur; if (Math.abs(c.hry) > Math.PI) c.hry = Math.atan2(Math.sin(c.hry), Math.cos(c.hry)); this.state = 'stand'; this.t = 0; this.move = null; this.crouch = false; this.counterArmed = false; this.focusArmor = false; }
+  toStand() { const c = this.rig.cur; for (const k of ['hry', 'cy', 'hrz']) if (Math.abs(c[k]) > Math.PI) c[k] = Math.atan2(Math.sin(c[k]), Math.cos(c[k])); this.state = 'stand'; this.t = 0; this.move = null; this.crouch = false; this.counterArmed = false; this.focusArmor = false; }
   tryActions(air = false) {
     const g = this.g, pad = this.pad(), H = pad.h, o = this.opp;
     const fwd = this.dir > 0 ? 'right' : 'left', back = this.dir > 0 ? 'left' : 'right';
@@ -319,6 +319,7 @@ class Fighter {
     const snap = this.state === 'attack' ? (this.move?.snap || 2) : (this.state === 'hit' || this.state === 'airhit' ? 2.2 : 1);
     const target = this.targetPose();
     // springs at higher stiffness for strikes: substeps
+    { const c = this.rig.cur; for (const k of ['hry', 'cy', 'hrz']) { const t = target[k] || 0; while (c[k] - t > Math.PI) c[k] -= Math.PI * 2; while (t - c[k] > Math.PI) c[k] += Math.PI * 2; } }
     this.rig.step(target, Math.min(dt, 0.05) * (snap > 1.5 ? snap * 0.6 : 1));
     this.rig.apply();
     // weapon scale (soul banner)

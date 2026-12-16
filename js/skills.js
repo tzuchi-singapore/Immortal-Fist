@@ -116,7 +116,7 @@ export function installSkills(Game, E) {
     meshFx(fx, ring, ultra ? 0.8 : 0.9, (m, k, dt) => { m.position.set(x0 + dir * (0.4 + k * 2.6), 1.0, 0.3); m.rotation.y = dir * 0.45; m.rotation.z += dt * 3; m.scale.setScalar(s * (0.8 + k * 1.4)); m.material.opacity = k < 0.7 ? 1 : (1 - k) / 0.3; });
     const flat = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: mantraTex, color: 0xffb03a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); flat.rotation.x = -Math.PI / 2; flat.position.set(x0, 0.03, 0);
     meshFx(fx, flat, 0.9, (m, k, dt) => { m.rotation.z -= dt * 1.5; m.scale.setScalar(2.6 * s * Math.min(1, k * 5)); m.material.opacity = 0.9 * (1 - k); });
-    if (!ultra) this.spawnProj(F, 'zone', { x: x0 + dir * 1.6, y: 1.0, w: 1.0, h: 1.0, vx: 2.8, dmg: 70, stun: 40, life: 40, activeFrom: 4, activeTo: 32, col: 0xffd25a, fx: 'bluntBig', push: 1.0 });
+    if (!ultra) this.spawnProj(F, 'zone', { x: x0 + dir * 1.4, y: 1.0, w: 1.0, h: 1.0, vx: 2.8, dmg: 30, stun: 26, life: 44, activeFrom: 4, activeTo: 40, col: 0xffd25a, fx: 'bluntBig', push: 0.35, hits: 3, multi: 9, kdLast: true });
   };
   P.thousandHands = function (F) {
     for (let i = 0; i < 26; i++) setTimeout(() => { const o = this.opp(F); const y = rnd(0.3, 2.0); this.palmPrint({ x: o.x, dir: F.dir }, rnd(-0.5, 0.3) * F.dir, y, rnd(0.5, 0.9)); }, 140 + i * 30);
@@ -146,6 +146,55 @@ export function installSkills(Game, E) {
   P.bloodX = function (x, y, s = 1) {
     for (const a of [0.8, -0.8]) { const q = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), bloodMat()); q.position.set(x, y, 0.4); q.rotation.z = a; meshFx(fx, q, 0.45, (m, k) => { m.scale.set(2.6 * s * Math.min(1, k * 8), 0.5 * s, 1); m.material.opacity = 0.95 * (1 - k); }); }
     gore(V(x, y, 0.4), 18, 5);
+  };
+
+
+  // ---------- demon emperor visuals ----------
+  P.clawMarks = function (x, y, dir, s = 1, col = 0xd0204a) {
+    for (let i = -1; i <= 1; i++) { const q = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: TEX.spark, color: col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      q.position.set(x + i * 0.12 * s, y + i * 0.05, 0.42); q.rotation.z = -0.9 * dir + i * 0.06;
+      meshFx(fx, q, 0.4, (m, k) => { m.scale.set(1.6 * s * Math.min(1, k * 7), 0.14 * s, 1); m.material.opacity = 1 - k; }); }
+    fx.burst(V(x, y, 0.4), 0xff3060, 10, 3.5, 0.2, 0.4, { g: 0 }); fx.burst(V(x, y, 0.4), 0x6a1a8a, 6, 2.5, 0.25, 0.5, { g: 0 });
+  };
+  P.demonBeam = function (F, len = 6, life = 0.6) {
+    const y = F.y + 1.0, x0 = F.tip().x;
+    const grp = new THREE.Group();
+    const tex = windTex.clone(); tex.needsUpdate = true; tex.repeat.set(4, 1);
+    const outer = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1, 24, 1, true), new THREE.MeshBasicMaterial({ map: tex, color: 0xd0103a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd0a0, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const dark = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 1, 24, 1, true), new THREE.MeshBasicMaterial({ map: tex, color: 0x7a1aa0, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    for (const m of [dark, outer, core]) { m.rotation.z = Math.PI / 2; grp.add(m); }
+    const muzzle = glowSprite(TEX.glow, 0xff3050, 2.4, true, 0.9); grp.add(muzzle);
+    meshFx(fx, grp, life, (g, k, dt) => {
+      const L = len * Math.min(1, k * 6), w = (k < 0.75 ? 1 : (1 - k) / 0.25) * (1 + Math.sin(k * 60) * 0.06);
+      for (const m of [dark, outer, core]) { m.scale.set(w, L, w); m.position.set(F.dir * L / 2, 0, 0); }
+      outer.rotation.x += dt * 12; tex.offset.y -= dt * 4; muzzle.position.set(0, 0, 0.1);
+      g.position.set(x0, y, 0.3);
+      if (Math.random() < 0.6) fx.streak.add({ x: x0 + F.dir * Math.random() * L, y: y + rnd(-0.4, 0.4), z: 0.35, vx: F.dir * 10, vy: 0, vz: 0, ay: 0, drag: 0.9, t: 0, life: 0.2, s: 0.5, c: [1, 0.3, 0.4], a: 0.9, r: F.dir > 0 ? 0 : Math.PI, vr: 0 });
+    });
+    fx.ring(V(x0, y, 0.35), 0xff3050, 0.3, 2.5, 0.3); this.shake(0.12);
+    this.spawnProj(F, 'zone', { x: x0 + F.dir * len / 2, y, w: len / 2, h: 0.45, dmg: 30, stun: 24, life: life * 60, activeFrom: 3, activeTo: life * 50, col: 0xff3050, fx: 'bluntBig', push: 0.3, hits: 3, multi: 8, kdLast: true });
+  };
+  const hellTex = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 1024; const x = c.getContext('2d');
+    // jagged rift shape
+    const pts = []; const N = 26; for (let i = 0; i <= N; i++) { const t = i / N; const w = Math.sin(t * Math.PI) * 150 + 10; pts.push([256 + w * (0.55 + Math.random() * 0.45), t * 1024]); }
+    const pts2 = []; for (let i = N; i >= 0; i--) { const t = i / N; const w = Math.sin(t * Math.PI) * 150 + 10; pts2.push([256 - w * (0.55 + Math.random() * 0.45), t * 1024]); }
+    const path = () => { x.beginPath(); [...pts, ...pts2].forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); };
+    x.save(); path(); x.clip();
+    const gr = x.createRadialGradient(256, 600, 20, 256, 600, 520); gr.addColorStop(0, '#ffcf6a'); gr.addColorStop(0.25, '#ff5a1a'); gr.addColorStop(0.6, '#8a0a10'); gr.addColorStop(1, '#1a0006'); x.fillStyle = gr; x.fillRect(0, 0, 512, 1024);
+    for (let i = 0; i < 90; i++) { const fx_ = Math.random() * 512, fy = 1024 - Math.random() * 500, h = 60 + Math.random() * 220; const g2 = x.createLinearGradient(0, fy, 0, fy - h); g2.addColorStop(0, 'rgba(255,200,80,0.55)'); g2.addColorStop(1, 'rgba(255,60,0,0)'); x.fillStyle = g2; x.beginPath(); x.moveTo(fx_ - 14, fy); x.quadraticCurveTo(fx_ + 20, fy - h * 0.5, fx_, fy - h); x.quadraticCurveTo(fx_ - 10, fy - h * 0.4, fx_ + 14, fy); x.fill(); }
+    const dk = x.createLinearGradient(0, 0, 0, 1024); dk.addColorStop(0, 'rgba(20,0,4,0.75)'); dk.addColorStop(0.45, 'rgba(60,0,8,0.15)'); dk.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = dk; x.fillRect(0, 0, 512, 1024);
+    for (let i = 0; i < 7; i++) { const ex = 150 + Math.random() * 210, ey = 120 + Math.random() * 380; x.fillStyle = '#ffeb8a'; x.shadowColor = '#ff2000'; x.shadowBlur = 14; for (const d of [-9, 9]) { x.beginPath(); x.moveTo(ex + d - 7, ey); x.quadraticCurveTo(ex + d, ey - 4 + (d > 0 ? 2 : -2), ex + d + 7, ey); x.quadraticCurveTo(ex + d, ey + 3, ex + d - 7, ey); x.fill(); } x.shadowBlur = 0; }
+    x.restore();
+    x.strokeStyle = '#ffe0a0'; x.lineWidth = 6; x.shadowColor = '#ff3000'; x.shadowBlur = 30; path(); x.stroke();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  P.hellRift = function (x, life = 2.4) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 2), new THREE.MeshBasicMaterial({ map: hellTex, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
+    m.position.set(x, 7.5, -12); m.renderOrder = -5;
+    const gl = glowSprite(TEX.glow, 0xff4010, 30, true, 0); gl.position.set(x, 7.5, -12.5);
+    const grp = new THREE.Group(); grp.add(gl); grp.add(m);
+    meshFx(fx, grp, life, (g, k) => { const open = k < 0.25 ? Math.pow(k / 0.25, 0.5) : k > 0.85 ? (1 - k) / 0.15 : 1; m.scale.set(9 * open + 0.05, 7.5, 1); m.material.opacity = Math.min(1, open * 1.5); gl.material.opacity = 0.7 * open;
+      if (Math.random() < 0.5) fx.add.add({ x: x + rnd(-3, 3) * open, y: rnd(1, 14), z: -11.5, vx: 0, vy: rnd(1, 3), vz: 0, ay: 0, t: 0, life: 1.2, s: 0.6, c: [1, 0.45, 0.15], a: 1, r: 0 }); });
   };
 
   // ================= projectiles =================
@@ -228,7 +277,7 @@ export function installSkills(Game, E) {
       }
       case 'bloodwave': {
         const grp = add(new THREE.Group());
-        for (let i = 0; i < 3; i++) { const q = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), bloodMat(0.9 - i * 0.2)); q.rotation.z = Math.PI / 2; q.position.x = -i * 0.18; q.scale.set(1.9 - i * 0.3, 0.8, 1); grp.add(q); }
+        for (let i = 0; i < 3; i++) { const q = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), bloodMat(0.9 - i * 0.2)); q.rotation.z = -Math.PI / 2; q.position.x = -i * 0.18; q.scale.set(1.9 - i * 0.3, 0.8, 1); grp.add(q); }
         const core = glowSprite(TEX.glow, 0xff1a2a, 1.8, true, 0.55); core.position.y = 0.2; grp.add(core);
         Object.assign(base, { w: 0.4, h: 0.85, y: 0.85, fx: 'slashBig', col: 0xff1a2a, life: 110, low: false, chip: 10 });
         base.render = (p) => { const s = Math.min(1, p.t / 6); grp.position.set(p.x, 0.85, 0.25); grp.scale.set(p.dirX * s, s * (1 + Math.sin(p.t * 0.4) * 0.06), 1);
@@ -259,7 +308,7 @@ export function installSkills(Game, E) {
       }
       case 'zone': { // stationary hazard (pillars, hands) — visuals drawn by caller
         Object.assign(base, { w: o.w || 0.5, h: o.h || 1, clash: false, life: o.life || 30, activeFrom: o.activeFrom || 0, activeTo: o.activeTo || 999, fx: o.fx || 'bluntBig', col: o.col, launch: o.launch, kd: o.kd, multi: o.multi, type: o.type });
-        base.hitsLeft = o.hits || 1; base.vx = o.vx || 0; base.vy = 0;
+        base.hitsLeft = o.hits || 1; base.vx = o.vx || 0; base.vy = 0; if (o.push != null) base.push = o.push; base.kdLast = o.kdLast; base.chip = o.chip;
         break;
       }
       case 'parade': {
@@ -536,6 +585,33 @@ export function installSkills(Game, E) {
       if (t === 60) { const rune = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: TEX.rune, color: 0xd6a8ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); rune.position.set(D.x, D.y + 1.1, 0.6); meshFx(fx, rune, 1.4, (m, k) => { m.scale.setScalar(2.4 + k); m.material.opacity = k < 0.2 ? k * 5 : 1 - (k - 0.2) / 0.8; }); sfx('super'); }
       if (t === 112) { g.flash(0xd6a8ff, 0.6); g.shake(0.45); fx.hit(V(D.x, D.y + 0.9, 0.4), 0xb86bff, 2.6); fx.burst(V(D.x, D.y + 0.9, 0.4), 0x5affc8, 40, 6, 0.3, 0.8, { g: 0 }); fx.inkSplash(V(D.x, D.y + 1, 0.4), 0x150520, 5); dmgTick(g, A, D, 160); sfx('ko'); }
       if (t === 130) { D.state = 'airhit'; D.vy = 7; D.pushV = A.dir * 5; A.wsT = 1; return true; }
+    },
+    // ---------- Ye Huang: Heaven-Splitting Demon Blade ----------
+    ultraLord(g, A, D, t, s) {
+      if (t === 1) { g.cineDark = true; s.cx = D.x; }
+      const cx = s.cx; D.x = cx; D.heldPose = t % 10 < 5 ? BASE.airHurt : BASE.hurtHigh;
+      if (t < 84) { D.y += (0.9 - D.y) * 0.1; cam(g, V(cx + Math.sin(t * 0.04) * 1.6, 1.5, 5.8), V(cx, 1.1, 0), 36, 3); }
+      if (t >= 6 && t < 84 && t % 6 === 0) {
+        const i = (t - 6) / 6 | 0, side = i % 2 ? 1 : -1; A.x = cx + side * 1.15; A.y = Math.max(0, D.y - 0.3 + rnd(-0.1, 0.3)); A.dir = -side;
+        const claw = i % 3 === 1;
+        A.cinePose = O(claw ? W(A, 'clawL') : W(A, i % 3 ? 'hStrike' : 'bStrike'), { ground: 0 });
+        if (claw) g.clawMarks(cx, D.y + 1.0, -side, 1.3); else fx.slash(V(cx, D.y + 1.0, 0.35), rnd(-1.3, 1.3), i % 2 ? 0x6a1a8a : 0xff3050, 2.3, 1, 0.2, 1.1);
+        fx.sparks(V(cx, D.y + 1.0, 0.4), 0xff7080, 8, 7); dmgTick(g, A, D, 14); sfx('slash'); if (i % 3 === 0) g.afterImage(A, 1, 0x6a1a3a);
+      }
+      if (t === 88) { A.x = cx - 0.9; A.y = 0; A.dir = 1; D.y = 0.6; A.cinePose = O(W(A, 'rWind'), {}); fx.glow(V(A.x, 0.6, 0.4), 0xff3050, 0.5, 4, 0.5); sfx('super'); cam(g, V(cx, 2.6, 11), V(cx, 4.2, 0), 46, 3); }
+      if (t === 98) {
+        A.cinePose = O(W(A, 'rStrike'), { ground: 1 });
+        const big = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: TEX.crescent, color: 0xff2040, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+        big.position.set(cx, 3.0, 0.2); big.rotation.z = Math.PI / 2 * -A.dir * 0.15;
+        meshFx(fx, big, 0.6, (m, k) => { m.scale.set(3.0, 9 * Math.min(1, k * 5), 1); m.material.opacity = 1 - k; });
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.25, 14, 0.05), new THREE.MeshBasicMaterial({ color: 0xffe0d0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+        blade.position.set(cx, 7, -2); meshFx(fx, blade, 0.7, (m, k) => { m.scale.x = 1 + k * 4; m.material.opacity = 1 - k; });
+        g.flash(0xff5060, 0.6); g.shake(0.5); sfx('hitBig'); sfx('ko'); dmgTick(g, A, D, 120); D.y = 0.6;
+      }
+      if (t > 98 && t < 140) { D.y += (3.2 - D.y) * 0.08; }
+      if (t === 104) { g.hellRift(cx, 2.6); sfx('quake'); }
+      if (t === 112) { fx.hit(V(cx, D.y + 0.9, 0.4), 0xff3050, 2.0); dmgTick(g, A, D, 90); g.shake(0.3); }
+      if (t === 160) { D.state = 'airhit'; D.vy = 2; D.pushV = A.dir * 3; return true; }
     },
     // ---------- Xue Sha: Blood Prison ----------
     ultraDemon(g, A, D, t, s) {
