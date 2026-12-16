@@ -220,4 +220,5 @@ const QUOTES = {
   earth: '山不动，我不退。Like the mountain, I do not yield.',
   soul: '万魂归幡，汝亦不例外。Every soul returns to my banner — yours too.',
   axe: '风起之处，斧光所至。Where the wind rises, my axes follow.',
+  monk: '阿弥陀佛，施主承让了。Amitabha — thank you for the lesson, friend.',
 };

@@ -51,6 +51,50 @@ export function installSkills(Game, E) {
     fx.smoke(V(x0, 0.1, 0), 0xd8fff0, 5, 0.9, 0.6, 0.4, 0.35, 0.5);
   };
 
+
+  // ---------- monk visuals ----------
+  const palmTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+    const draw = (blur, col) => { x.save(); x.shadowColor = col; x.shadowBlur = blur; x.fillStyle = col; x.translate(128, 140);
+      x.beginPath(); x.ellipse(0, 30, 62, 70, 0, 0, Math.PI * 2); x.fill();
+      const fing = [[-48, -40, 16, 58, -0.25], [-18, -62, 17, 70, -0.06], [14, -64, 17, 72, 0.05], [44, -48, 15, 60, 0.2], [-74, 22, 15, 50, -0.9]];
+      for (const [fx_, fy, w, h, r] of fing) { x.save(); x.translate(fx_, fy); x.rotate(r); x.beginPath(); x.ellipse(0, 0, w, h / 1.3, 0, 0, Math.PI * 2); x.fill(); x.restore(); }
+      x.restore(); };
+    draw(30, 'rgba(255,200,90,0.9)'); draw(0, 'rgba(255,240,200,1)');
+    x.globalCompositeOperation = 'destination-out'; x.strokeStyle = 'rgba(0,0,0,0.35)'; x.lineWidth = 3; x.beginPath(); x.arc(128, 175, 30, 0.3, 2.8); x.stroke();
+    const t = new THREE.CanvasTexture(c); return t; })();
+  const mantraTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'); x.translate(256, 256);
+    x.strokeStyle = '#fff'; x.lineWidth = 5; x.beginPath(); x.arc(0, 0, 244, 0, 6.29); x.stroke(); x.lineWidth = 3; x.beginPath(); x.arc(0, 0, 170, 0, 6.29); x.stroke();
+    x.fillStyle = '#fff'; x.font = 'bold 52px "Ma Shan Zheng","STKaiti","KaiTi",serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    const ch = '唵嘛呢叭咪吽唵嘛呢叭咪吽'; for (let i = 0; i < ch.length; i++) { const a = i / ch.length * Math.PI * 2; x.save(); x.rotate(a); x.fillText(ch[i], 0, -207); x.restore(); }
+    for (let i = 0; i < 48; i++) { const a = i / 48 * 6.28; x.fillRect(Math.cos(a) * 158 - 3, Math.sin(a) * 158 - 3, 6, 6); }
+    return new THREE.CanvasTexture(c); })();
+  P.palmPrint = function (F, dx, y, s = 1, flat = false) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: palmTex, color: 0xffd25a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    m.position.set(F.x + dx, y, 0.35); if (flat) m.rotation.x = -Math.PI / 2; else { m.rotation.y = F.dir > 0 ? -Math.PI / 2 * 0.0 : 0; m.rotation.z = -F.dir * Math.PI / 2; }
+    meshFx(fx, m, 0.35, (mm, k) => { mm.scale.setScalar(s * (0.6 + k * 0.7)); mm.material.opacity = 1 - k; });
+    fx.burst(V(F.x + dx, y, 0.35), 0xffd25a, 6 + s * 6 | 0, 2.5 * s, 0.2, 0.4, { g: 0 });
+  };
+  P.goldenBell = function (F, s = 1, life = 0.6, burst = false) {
+    const pts = []; for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push(new THREE.Vector2(0.15 + Math.pow(t, 1.6) * 0.75 + (t > 0.9 ? (t - 0.9) * 1.2 : 0), 1.9 - t * 1.9)); }
+    const bell = new THREE.Mesh(new THREE.LatheGeometry(pts, 32), new THREE.MeshBasicMaterial({ color: 0xffc94a, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.98, 0.04, 6, 40), new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); rim.rotation.x = Math.PI / 2; rim.position.y = 0.05;
+    const grp = new THREE.Group(); grp.add(bell); grp.add(rim); grp.scale.setScalar(s);
+    meshFx(fx, grp, life, (g, k, dt) => { g.position.set(F.x, F.y, 0.05); g.rotation.y += dt * 2; const sc = s * (burst && k > 0.5 ? 1 + (k - 0.5) * 2 : Math.min(1, k * 6)); g.scale.setScalar(sc); bell.material.opacity = 0.45 * (1 - k * 0.8); rim.material.opacity = 1 - k; });
+    fx.glow(V(F.x, 1.0, 0.3), 0xffd25a, 0.5, 3 * s, 0.4, 0.6);
+  };
+  P.mantraRing = function (F, s = 1, ultra = false) {
+    const ring = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: mantraTex, color: 0xffd25a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    const x0 = F.x, dir = F.dir;
+    meshFx(fx, ring, ultra ? 0.8 : 0.9, (m, k, dt) => { m.position.set(x0 + dir * (0.4 + k * 2.6), 1.0, 0.3); m.rotation.y = dir * 0.45; m.rotation.z += dt * 3; m.scale.setScalar(s * (0.8 + k * 1.4)); m.material.opacity = k < 0.7 ? 1 : (1 - k) / 0.3; });
+    const flat = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: mantraTex, color: 0xffb03a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); flat.rotation.x = -Math.PI / 2; flat.position.set(x0, 0.03, 0);
+    meshFx(fx, flat, 0.9, (m, k, dt) => { m.rotation.z -= dt * 1.5; m.scale.setScalar(2.6 * s * Math.min(1, k * 5)); m.material.opacity = 0.9 * (1 - k); });
+    if (!ultra) this.spawnProj(F, 'zone', { x: x0 + dir * 1.6, y: 1.0, w: 1.0, h: 1.0, vx: 2.8, dmg: 70, stun: 40, life: 40, activeFrom: 4, activeTo: 32, col: 0xffd25a, fx: 'bluntBig', push: 1.0 });
+  };
+  P.thousandHands = function (F) {
+    for (let i = 0; i < 26; i++) setTimeout(() => { const o = this.opp(F); const y = rnd(0.3, 2.0); this.palmPrint({ x: o.x, dir: F.dir }, rnd(-0.5, 0.3) * F.dir, y, rnd(0.5, 0.9)); }, 140 + i * 30);
+    this.goldenBell(F, 0.8, 0.8);
+  };
+
   // ================= projectiles =================
   P.makeProj = function (F, kind, o) {
     const g = this, dir = F.dir;
@@ -118,6 +162,15 @@ export function installSkills(Game, E) {
         base.render = (p) => { grp.position.set(p.x, p.y, 0.25); sp.rotation.y += 0.2;
           if (p.y <= 0.2 && !p.landed) { p.landed = true; p.vy = 0; p.hitsLeft = 0; fx.burst(V(p.x, 0.1, 0.3), 0xbfefff, 10, 3, 0.18, 0.45); fx.ring(V(p.x, 0.04, 0.1), 0x8fe3ff, 0.2, 1.3, 0.3, true); g.iceSpike(p.owner, p.x, 0, 0.6, 'v'); sfx('ice'); }
           if (p.landed) { grp.visible = false; } };
+        break;
+      }
+      case 'palm': {
+        const m = add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: palmTex, color: 0xffd25a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })));
+        const gl = add(glowSprite(TEX.glow, 0xffb03a, 1.6, true, 0.6));
+        Object.assign(base, { w: 0.42, h: 0.42, fx: 'bluntBig', col: 0xffd25a, life: 130 });
+        base.render = (p) => { const s = Math.min(1, p.t / 5) * (0.95 + Math.sin(p.t * 0.5) * 0.05); m.position.set(p.x, p.y, 0.3); m.rotation.z = -p.dirX * Math.PI / 2; m.scale.setScalar(0.95 * s); gl.position.copy(m.position);
+          if (p.t % 2 === 0) fx.add.add({ x: p.x - p.dirX * 0.25, y: p.y + rnd(-0.25, 0.25), z: 0.3, vx: -p.dirX * 1.5, vy: rnd(-0.3, 0.3), vz: 0, ay: 0, drag: 0.9, t: 0, life: 0.35, s: 0.25, c: [1, 0.85, 0.4], a: 0.9, r: 0 }); };
+        base.onHit = (p) => { fx.ring(V(p.x, p.y, 0.3), 0xffd25a, 0.3, 2.2, 0.3); };
         break;
       }
       case 'windX': {
@@ -420,6 +473,25 @@ export function installSkills(Game, E) {
       if (t === 60) { const rune = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: TEX.rune, color: 0xd6a8ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); rune.position.set(D.x, D.y + 1.1, 0.6); meshFx(fx, rune, 1.4, (m, k) => { m.scale.setScalar(2.4 + k); m.material.opacity = k < 0.2 ? k * 5 : 1 - (k - 0.2) / 0.8; }); sfx('super'); }
       if (t === 112) { g.flash(0xd6a8ff, 0.6); g.shake(0.45); fx.hit(V(D.x, D.y + 0.9, 0.4), 0xb86bff, 2.6); fx.burst(V(D.x, D.y + 0.9, 0.4), 0x5affc8, 40, 6, 0.3, 0.8, { g: 0 }); fx.inkSplash(V(D.x, D.y + 1, 0.4), 0x150520, 5); dmgTick(g, A, D, 160); sfx('ko'); }
       if (t === 130) { D.state = 'airhit'; D.vy = 7; D.pushV = A.dir * 5; A.wsT = 1; return true; }
+    },
+    // ---------- Ming Jue: Buddha's Divine Palm ----------
+    ultraMonk(g, A, D, t, s) {
+      if (t === 1) { g.cineDark = true; s.cx = D.x; }
+      const cx = s.cx; D.x = cx; D.heldPose = BASE.hurtHigh;
+      A.cinePose = O(W(A, 'pray'), { nx: -0.1 });
+      if (t < 50) { D.y += (0.6 - D.y) * 0.1; cam(g, V(cx, 1.4, 5.2), V(cx, 1.0, 0), 34, 3);
+        if (t % 10 === 2) { const r = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: mantraTex, color: 0xffd25a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+          const yy = 0.3 + (t / 10 | 0) * 0.35; meshFx(fx, r, 1.6, (m, k, dt) => { m.position.set(cx, D.y + yy, 0.1); m.rotation.x = -Math.PI / 2 * 0.85; m.rotation.z += dt * 2; m.scale.setScalar(1.4 * Math.min(1, k * 6)); m.material.opacity = k < 0.8 ? 0.95 : (1 - k) * 4.75; }); dmgTick(g, A, D, 12); sfx('block'); } }
+      if (t === 52) { s.hand = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: palmTex, color: 0xffe08a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); s.hand.rotation.x = -Math.PI / 2 * 0.55; scene.add(s.hand); s.hy = 9; s.hg = glowSprite(TEX.glow, 0xffb03a, 9, true, 0.7); scene.add(s.hg); sfx('super');
+        cam(g, V(cx, 2.4, 9.5), V(cx, 3.2, 0), 40, 2.5); }
+      if (s.hand) { s.hand.position.set(cx, s.hy, 0.2); s.hand.scale.setScalar(5.5); s.hg.position.set(cx, s.hy, 0.1); if (t % 3 === 0) fx.burst(V(cx + rnd(-2, 2), s.hy + rnd(-1, 1), 0.2), 0xffd25a, 3, 2, 0.35, 0.8, { g: -1 }); }
+      if (t > 52 && t < 92) s.hy += (4.5 - s.hy) * 0.08;
+      if (t >= 92 && t < 100) { s.hy = Math.max(0.2, s.hy - 0.6); D.y = Math.max(0, D.y - 0.15); }
+      if (t === 100) { scene.remove(s.hand); scene.remove(s.hg); s.hand = null; D.y = 0; D.heldPose = BASE.down;
+        g.flash(0xffe6a0, 0.7); g.shake(0.6); sfx('quake'); sfx('ko');
+        g.palmPrint({ x: cx, dir: 1 }, 0, 0.04, 5, true); fx.crack(V(cx, 0, 0), 0xffd25a, 5); fx.ring(V(cx, 0.05, 0), 0xffd25a, 0.5, 10, 0.8, true); fx.rocksBurst(V(cx, 0.2, 0), 30, 8); fx.smoke(V(cx, 0.2, 0), 0xffe6b0, 14, 1.6, 1.0, 1.2, 0.5, 0.6);
+        g.goldenBell({ x: cx, y: 0 }, 2.2, 0.9, true); dmgTick(g, A, D, 230); cam(g, V(cx, 1.6, 7.5), V(cx, 0.8, 0), 36, 5); }
+      if (t === 130) { D.state = 'kd'; D.kdTimer = D.hp <= 0 ? 999 : 40; D.y = 0; A.cinePose = null; return true; }
     },
     // ---------- Ling Feng: Heavenly Tempest ----------
     ultraAxe(g, A, D, t, s) {

@@ -436,6 +436,80 @@ export const ROSTER = [];
   });
 }
 
+
+// ---------------- 6. 明觉 Ming Jue — Vajra Palm & Mantra ----------------
+{
+  const st = O(BASE.idle, { hy: -0.015, cx: 0.15, lap: 1.0, lar: 0.1, lay: 0.35, lae: 1.3, law: 1.0, rap: 0.9, rar: 0.2, ray: 0.6, rae: 1.9, raw: 0.9, aim: 0, llk: 0.6, rlk: 0.5, ny: 0.15 });
+  const F_ = fistPoses(st), K = kickPoses(st);
+  const GOLD = 0xffd25a, GOLD2 = 0xff9a2a;
+  const palmL = O(st, { lst: 0.45, hry: -0.25, cy: 0.15, cx: 0.25, lap: 1.55, lar: -0.05, lay: 0.15, lae: 0.08, law: 1.3, llp: 0.6, llk: 0.7, hz: 0.04 });
+  const palmR = O(st, { rst: 0.45, hry: -0.05, cy: 0.35, cx: 0.3, rap: 1.6, rar: 0.0, ray: 0.25, rae: 0.06, raw: 1.3, lap: 1.0, lay: 0.6, lae: 2.0, llp: 0.75, llk: 0.8, rlp: -0.55, rlk: 0.2, hz: 0.05 });
+  const palmWind = O(st, { hry: -0.7, cy: -0.4, rap: 0.8, rar: 0.5, rae: 2.3, raw: 1.2, lap: 0.9, lae: 2.2, law: 1.2 });
+  const twin = O(st, { lst: 0.4, rst: 0.4, cx: 0.35, hz: 0.06, lap: 1.5, lar: -0.15, lae: 0.1, law: 1.35, rap: 1.5, rar: -0.15, rae: 0.1, raw: 1.35, llp: 0.85, llk: 0.95, rlp: -0.6, rlk: 0.2 });
+  const pray = O(st, { cx: 0.05, nx: 0.15, lap: 1.1, lay: 0.85, lae: 1.9, law: 1.2, rap: 1.1, ray: 0.85, rae: 1.9, raw: 1.2, llk: 0.4, rlk: 0.35 });
+  const shine = (g, p, n = 12) => { g.fx.burst(p, GOLD, n, 3, 0.25, 0.55, { g: 0 }); g.fx.burst(p, 0xffffff, n / 2, 2, 0.15, 0.4, { g: 0 }); };
+  ROSTER.push({
+    id: 'monk', name: 'MING JUE', cn: '明觉', title: '金刚掌僧', sub: 'Vajra Palm Monk', model: 'models/monk.glb', portrait: 'assets/portrait_monk.jpg',
+    height: 1.52, stretch: 0.22, fist: true, color: 0xffe08a, trail: GOLD, trail2: GOLD2, hp: 1000, walk: 2.3, aura: GOLD,
+    stance: st, poses: { ...F_, ...K, palmL, palmR, palmWind, twin, pray },
+    moves: {
+      P1: mv({ anim: atk(F_.jabWind, palmL, palmL, st, [2, 5, 8, 15, 17]), len: 17, cancel: [6, 14], chain: 'P2', fistTrail: 'L', trail: [3, 8], snap: 2.8,
+        hits: [{ f: 5, e: 7, x: [0.2, 1.2], y: [0.6, 1.3], dmg: 38, stun: 16, bstun: 11, push: 1.5, hs: 7, col: GOLD, fx: 'blunt' }],
+        ev: [[5, (g, F) => g.palmPrint(F, F.dir * 1.0, 0.95, 0.6)]] }),
+      P2: mv({ anim: atk(palmWind, palmR, palmR, st, [3, 7, 11, 20, 22]), len: 22, cancel: [8, 18], chain: 'P3', fistTrail: 'R', trail: [4, 11], snap: 2.6, vx: [[4, 2], [9, 0]],
+        hits: [{ f: 7, e: 9, x: [0.2, 1.3], y: [0.6, 1.3], dmg: 50, stun: 18, bstun: 12, push: 1.9, hs: 8, col: GOLD, fx: 'blunt' }],
+        ev: [[7, (g, F) => g.palmPrint(F, F.dir * 1.1, 0.95, 0.75)]] }),
+      P3: mv({ anim: atk(O(palmWind, { lap: 0.8, lae: 2.3 }), twin, twin, st, [6, 11, 15, 30, 33]), len: 33, cancel: [12, 26], fistTrail: 'B', trail: [8, 15], vx: [[8, 3], [13, 0]],
+        hits: [{ f: 11, e: 13, x: [0.2, 1.4], y: [0.3, 1.5], dmg: 75, stun: 24, bstun: 14, push: 3.0, kd: true, launch: 5, hs: 11, col: GOLD, fx: 'bluntBig', shake: 0.14 }],
+        ev: [[11, (g, F) => { g.palmPrint(F, F.dir * 1.2, 0.95, 1.2); g.fx.ring(fwdPos(g, F, 1.0, 0.95), GOLD, 0.3, 2.4, 0.35); g.sfx('hitBig'); }]] }),
+      K1: mv({ anim: atk(K.fkChamber, K.fkStrike, K.fkStrike, st, [2, 5, 9, 15, 17]), len: 17, cancel: [6, 13], chain: 'K2', snap: 2.6,
+        hits: [{ f: 5, e: 7, x: [0.2, 1.1], y: [0.4, 1.0], dmg: 34, stun: 14, bstun: 10, push: 1.3, hs: 6, col: GOLD, fx: 'blunt' }] }),
+      K2: mv({ anim: atk(K.rkChamber, K.rkStrike, K.rkStrike, st, [3, 7, 11, 20, 22]), len: 22, cancel: [8, 18], chain: 'K3', snap: 2.4,
+        hits: [{ f: 7, e: 9, x: [0.2, 1.25], y: [0.6, 1.3], dmg: 46, stun: 17, bstun: 11, push: 1.7, hs: 7, col: GOLD, fx: 'blunt' }] }),
+      K3: mv({ anim: atk(K.rkChamber, K.hkStrike, K.hkStrike, st, [4, 10, 14, 26, 28]), len: 28, cancel: [11, 22], snap: 2.4,
+        hits: [{ f: 10, e: 12, x: [0.2, 1.3], y: [0.8, 1.8], dmg: 60, stun: 22, bstun: 13, push: 2.2, launch: 7, juggle: 2, hs: 9, col: GOLD, fx: 'blunt' }] }),
+      cP: mv({ anim: atk(BASE.crouch, O(F_.cJab, { law: 1.3 }), O(F_.cJab, { law: 1.3 }), BASE.crouch, [2, 4, 8, 14, 16]), len: 16, crouch: true, cancel: [5, 13], chain: 'cP', snap: 2.8,
+        hits: [{ f: 4, e: 6, x: [0.2, 1.1], y: [0.2, 0.9], dmg: 32, stun: 14, bstun: 10, push: 1.3, hs: 6, col: GOLD, fx: 'blunt' }] }),
+      cK: mv({ anim: atk(K.sweepWind, K.sweep, K.sweep, BASE.crouch, [3, 8, 14, 26, 28]), len: 28, crouch: true, cancel: [9, 20],
+        hits: [{ f: 8, e: 11, x: [0.2, 1.3], y: [0, 0.45], dmg: 58, stun: 20, bstun: 12, push: 1.5, low: true, kd: true, hs: 8, col: GOLD, fx: 'blunt' }] }),
+      jP: mv({ air: true, anim: [[0, O(F_.airPunch, { raw: 1.3 })], [20, O(F_.airPunch, { raw: 1.3 })]], len: 20, snap: 3,
+        hits: [{ f: 4, e: 10, x: [0.0, 1.1], y: [-0.2, 1.0], dmg: 54, stun: 18, bstun: 12, push: 1.2, ovh: true, hs: 8, col: GOLD, fx: 'blunt' }] }),
+      jK: mv({ air: true, anim: [[0, K.jkStrike], [20, K.jkStrike]], len: 20, snap: 3,
+        hits: [{ f: 4, e: 12, x: [0.0, 1.1], y: [-0.3, 0.7], dmg: 48, stun: 17, bstun: 11, push: 1.2, ovh: true, hs: 7, col: GOLD, fx: 'blunt' }] }),
+      SP: mv({ type: 'special', cn: '金刚掌', name: 'Vajra Palm', len: 40, cancel: [14, 30], fistTrail: 'R', trail: [8, 16],
+        anim: [[0, palmWind], [9, palmWind], [13, palmR], [28, palmR], [40, st]],
+        ev: [[13, (g, F) => { shine(g, V(F.x + F.dir * 0.8, 0.95, 0.3), 12); g.spawnProj(F, 'palm', { x: F.x + F.dir * 0.9, y: 0.95, vx: 6.5, dmg: 70, stun: 22 }); g.sfx('whoosh'); }]] }),
+      SPF: mv({ type: 'special', cn: '罗汉冲', name: 'Arhat Charge', len: 44, armor: [4, 20], cancel: [22, 32], fistTrail: 'B', trail: [8, 24],
+        anim: [[0, palmWind], [8, palmWind], [11, O(twin, { hz: 0.1, cx: 0.55, llp: 1.0, llk: 1.0, rlp: -0.9, rlk: 0.1 })], [24, twin], [36, st], [44, st]],
+        vx: [[8, 10], [22, 0]],
+        hits: [{ f: 11, e: 22, x: [0.1, 1.3], y: [0.3, 1.5], dmg: 90, stun: 28, bstun: 16, push: 3.0, kd: true, launch: 5, hs: 12, col: GOLD, fx: 'bluntBig', chip: 10, shake: 0.14 }],
+        ev: [[8, (g, F) => { g.goldenBell(F, 0.6, 0.55); g.afterImage(F, 6, 0xffd25a); g.sfx('dash'); }]] }),
+      SPD: mv({ type: 'special', cn: '金钟罩', name: 'Golden Bell Shield', len: 46, inv: [1, 14], cancel: [14, 20],
+        anim: [[0, pray], [6, pray], [10, O(BASE.castUp, { lap: 2.6, rap: 2.6, law: 1.2, raw: 1.2 })], [30, O(BASE.castUp, { lap: 2.6, rap: 2.6 })], [46, st]],
+        hits: [{ f: 8, e: 14, x: [-0.8, 1.2], y: [0, 2.4], dmg: 85, stun: 30, launch: 10, kd: true, juggle: 2, hs: 10, col: GOLD, fx: 'bluntBig', air: true }],
+        ev: [[8, (g, F) => { g.goldenBell(F, 0.9, 0.7, true); g.fx.ring(V(F.x, 1.0, 0.3), GOLD, 0.4, 4, 0.45); g.sfx('block'); g.sfx('rise'); }]] }),
+      SPB: mv({ type: 'special', cn: '六字真言', name: 'Six-Syllable Mantra', len: 48, cancel: [24, 36],
+        anim: [[0, pray], [12, pray], [16, O(pray, { cx: -0.1, nx: 0.2 })], [40, pray], [48, st]],
+        ev: [[12, (g, F) => { g.mantraRing(F, 0.9); g.sfx('ghost'); }]] }),
+      SPA: mv({ type: 'special', air: true, cn: '降龙掌', name: 'Descending Dragon Palm', len: 40, fistTrail: 'B', trail: [3, 40], dive: { vx: 5, vy: -12, f: 6 },
+        anim: [[0, O(F_.airPunch, { raw: 1.3 })], [6, O(twin, { ground: 0, cx: 0.7, lap: 1.0, rap: 1.0 })], [40, O(twin, { ground: 0, cx: 0.7 })]],
+        hits: [{ f: 6, e: 40, x: [-0.1, 1.0], y: [-0.5, 0.8], dmg: 70, stun: 22, bstun: 14, push: 1.5, ovh: true, hs: 9, col: GOLD, fx: 'bluntBig' }],
+        land: (g, F) => { g.fx.ring(V(F.x, 0.05, 0), GOLD, 0.3, 3, 0.4, true); g.palmPrint(F, F.dir * 0.4, 0.05, 1.3, true); g.shake(0.1); } }),
+      SUPER: mv({ type: 'super', cn: '千手如来', name: 'Thousand-Hand Tathagata', len: 100, inv: [0, 14], fistTrail: 'B', trail: [8, 80],
+        anim: (() => { const a = [[0, pray], [10, pray]]; for (let i = 0; i < 12; i++) a.push([12 + i * 4, i % 2 ? palmR : palmL], [14 + i * 4, palmWind]); a.push([64, palmWind], [70, twin], [86, twin], [100, st]); return a; })(),
+        vx: [[10, 9], [14, 0.6], [62, 0]],
+        hits: [...Array(12)].map((_, i) => ({ f: 13 + i * 4, e: 14 + i * 4, x: [-0.2, 1.5], y: [0, 2.4], dmg: 15, stun: 30, launch: 0, push: 0.1, hs: 3, col: GOLD, fx: 'blunt', id: 40 + i, air: true, chip: 2 }))
+          .concat([{ f: 70, e: 73, x: [-0.2, 1.6], y: [0, 3], dmg: 125, stun: 40, launch: 12, kd: true, hs: 16, col: GOLD, fx: 'bluntBig', id: 60, air: true, shake: 0.28, chip: 14 }]),
+        ev: [[10, (g, F) => g.thousandHands(F)], [70, (g, F) => { g.palmPrint(F, F.dir * 1.3, 1.1, 2.6); g.flash(0xffe6a0, 0.3); }]] }),
+      ULTRA: mv({ type: 'ultra', cn: '如来神掌', name: "Buddha's Divine Palm", len: 56, inv: [0, 24],
+        anim: [[0, pray], [16, pray], [20, O(twin, { lap: 2.0, rap: 2.0 })], [56, st]],
+        ev: [[20, (g, F) => { g.mantraRing(F, 1.2, true); g.sfx('super'); }]],
+        hits: [{ f: 20, e: 32, x: [0.2, 4.0], y: [0, 2.2], grab: true, air: true }],
+        cinema: 'ultraMonk' }),
+    },
+  });
+}
+
 // expose poses for sheet testing
 export const POSES = {};
 for (const R of ROSTER) for (const k in R.poses) { POSES[k] = POSES[k] || {}; POSES[k][R.id] = R.poses[k]; }

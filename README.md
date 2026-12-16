@@ -8,6 +8,7 @@ Characters (Higgsfield art → Tripo rigged GLB):
 - **岳擎 Yue Qing**: Earth Gauntlets
 - **魂老 Hun Lao**: Soul Banner 魂
 - **凌风 Ling Feng**: Gale Twin Axes (wind)
+- **明觉 Ming Jue**: Vajra Palm & Mantra
 
 ## Controls
 Touch: joystick (left) · P / K / SP / F buttons (right) · tap the SUPER gauge or the ULTRA orb.
