@@ -41,6 +41,8 @@ export function sfx(name, power = 1) {
     case 'ko': tone(t, 1.6, 90, 25, 'sine', 1); noise(t, 1.2, 2000, 80, 0.5, 0.9); break;
     case 'announce': tone(t, 0.5, 440, 440, 'triangle', 0.1); tone(t, 0.5, 660, 660, 'triangle', 0.08); break;
     case 'select': tone(t, 0.12, 880, 1320, 'triangle', 0.15); break;
+    case 'bell': [220, 440.5, 661, 905, 1320].forEach((f, i) => tone(t, 2.4 - i * 0.3, f, f * 0.995, 'sine', [0.35, 0.18, 0.12, 0.08, 0.05][i])); noise(t, 0.08, 3000, 1500, 2, 0.2); break;
+    case 'blood': noise(t, 0.35, 900, 200, 1.2, 0.5); tone(t, 0.4, 90, 40, 'sawtooth', 0.15); break;
     case 'focus': tone(t, 0.6, 300, 900, 'sine', 0.15); noise(t, 0.5, 500, 2000, 2, 0.15); break;
   }
 }

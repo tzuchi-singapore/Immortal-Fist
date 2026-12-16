@@ -7,7 +7,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Rig } from './rig.js';
 import { BASE, mix } from './poses.js';
-import { ROSTER } from './fighters.js';
+import { ROSTER, PROPS } from './fighters.js';
 import { FX, TEX, initTextures, Trail, rnd } from './fx.js';
 import { installSkills } from './skills.js';
 import { buildStage } from './stage.js';
@@ -47,7 +47,9 @@ const loader = new GLTFLoader();
 const GLTF = {};
 async function loadAssets(onProgress) {
   let n = 0;
-  await Promise.all(ROSTER.map(async R => { GLTF[R.id] = await loader.loadAsync(R.model); onProgress(++n / ROSTER.length); }));
+  const total = ROSTER.length + Object.keys(PROPS).length;
+  await Promise.all([...ROSTER.map(async R => { GLTF[R.id] = await loader.loadAsync(R.model); onProgress(++n / total); }),
+    ...Object.entries(PROPS).map(async ([k, url]) => { try { GLTF['prop_' + k] = await loader.loadAsync(url); } catch (e) { console.warn('prop', k, e); } onProgress(++n / total); })]);
 }
 
 // toon gradient
@@ -736,7 +738,7 @@ Game.prototype.sim = function (n) { // debug: advance n frames deterministically
   for (let i = 0; i < n; i++) { this.step(); for (const F of this.fighters) F.render(DT); fx.update(DT); this.stage?.update(DT, camera); this.render(DT); }
   return this.fighters.map(F => ({ id: F.def.id, x: +F.x.toFixed(2), y: +F.y.toFixed(2), st: F.state, hp: Math.round(F.hp), mv: F.moveId, mf: F.mf }));
 };
-installSkills(Game, { fx, scene, camera, TEX, sfx, V, rnd, BASE, O, STAGE_HALF });
+installSkills(Game, { fx, scene, camera, TEX, sfx, V, rnd, BASE, O, STAGE_HALF, GLTF });
 export const game = new Game();
 window.game = game;
 game.boot();

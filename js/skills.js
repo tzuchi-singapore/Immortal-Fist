@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { meshFx, rgb } from './fx.js';
 
 export function installSkills(Game, E) {
-  const { fx, scene, camera, TEX, sfx, V, rnd, BASE, O } = E;
+  const { fx, scene, camera, TEX, sfx, V, rnd, BASE, O, GLTF } = E;
   const P = Game.prototype;
   P.sfx = (n) => sfx(n);
 
@@ -74,13 +74,41 @@ export function installSkills(Game, E) {
     meshFx(fx, m, 0.35, (mm, k) => { mm.scale.setScalar(s * (0.6 + k * 0.7)); mm.material.opacity = 1 - k; });
     fx.burst(V(F.x + dx, y, 0.35), 0xffd25a, 6 + s * 6 | 0, 2.5 * s, 0.2, 0.4, { g: 0 });
   };
+  let bellProto = null;
+  const getBell = () => {
+    if (bellProto) return bellProto;
+    const g = GLTF && GLTF.prop_bell; if (!g) return null;
+    const src = g.scene.clone(true); const box = new THREE.Box3().setFromObject(src); const sz = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+    src.position.set(-c.x, -box.min.y, -c.z); const holder = new THREE.Group(); holder.add(src); holder.scale.setScalar(2.1 / sz.y);
+    let map = null; src.traverse(o => { if (o.isMesh && o.material.map) map = o.material.map; });
+    bellProto = { holder, map, geoMeshes: [] }; src.traverse(o => { if (o.isMesh) bellProto.geoMeshes.push(o); });
+    return bellProto;
+  };
   P.goldenBell = function (F, s = 1, life = 0.6, burst = false) {
-    const pts = []; for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push(new THREE.Vector2(0.15 + Math.pow(t, 1.6) * 0.75 + (t > 0.9 ? (t - 0.9) * 1.2 : 0), 1.9 - t * 1.9)); }
-    const bell = new THREE.Mesh(new THREE.LatheGeometry(pts, 32), new THREE.MeshBasicMaterial({ color: 0xffc94a, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.98, 0.04, 6, 40), new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); rim.rotation.x = Math.PI / 2; rim.position.y = 0.05;
-    const grp = new THREE.Group(); grp.add(bell); grp.add(rim); grp.scale.setScalar(s);
-    meshFx(fx, grp, life, (g, k, dt) => { g.position.set(F.x, F.y, 0.05); g.rotation.y += dt * 2; const sc = s * (burst && k > 0.5 ? 1 + (k - 0.5) * 2 : Math.min(1, k * 6)); g.scale.setScalar(sc); bell.material.opacity = 0.45 * (1 - k * 0.8); rim.material.opacity = 1 - k; });
+    const B = getBell(); const grp = new THREE.Group();
+    let mats = [];
+    if (B) {
+      const h = B.holder.clone(true);
+      const ms = []; h.traverse(o => { if (o.isMesh) ms.push(o); }); ms.forEach(o => { {
+        const solid = new THREE.MeshStandardMaterial({ map: B.map, color: 0xffd98a, emissive: 0xffa020, emissiveIntensity: 0.55, metalness: 0.6, roughness: 0.35, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide });
+        o.material = solid; mats.push([solid, 0.6]);
+        const shell = new THREE.Mesh(o.geometry, new THREE.MeshBasicMaterial({ color: 0xffc94a, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide }));
+        shell.scale.setScalar(1.03); o.add(shell); mats.push([shell.material, 0.35]); } });
+      grp.add(h);
+    } else {
+      const pts = []; for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push(new THREE.Vector2(0.15 + Math.pow(t, 1.6) * 0.75, 1.9 - t * 1.9)); }
+      const bell = new THREE.Mesh(new THREE.LatheGeometry(pts, 32), new THREE.MeshBasicMaterial({ color: 0xffc94a, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); grp.add(bell); mats.push([bell.material, 0.45]);
+    }
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.98, 0.04, 6, 40), new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); rim.rotation.x = Math.PI / 2; rim.position.y = 0.05; grp.add(rim); mats.push([rim.material, 1]);
+    let drop = 0;
+    meshFx(fx, grp, life, (g, k, dt) => {
+      const appear = Math.min(1, k * 5); drop = (1 - appear) * 1.2;
+      g.position.set(F.x, (F.y || 0) + drop, 0.05); g.rotation.y += dt * 1.2;
+      const sc = s * (burst && k > 0.55 ? 1 + (k - 0.55) * 1.6 : 1); g.scale.setScalar(sc);
+      const fade = k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1; for (const [m, o] of mats) m.opacity = o * fade * appear;
+    });
     fx.glow(V(F.x, 1.0, 0.3), 0xffd25a, 0.5, 3 * s, 0.4, 0.6);
+    setTimeout(() => { fx.ring(V(F.x, 0.05, 0), 0xffd25a, 0.3, 3.2 * s, 0.4, true); sfx('bell'); }, life * 200);
   };
   P.mantraRing = function (F, s = 1, ultra = false) {
     const ring = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: mantraTex, color: 0xffd25a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
@@ -93,6 +121,31 @@ export function installSkills(Game, E) {
   P.thousandHands = function (F) {
     for (let i = 0; i < 26; i++) setTimeout(() => { const o = this.opp(F); const y = rnd(0.3, 2.0); this.palmPrint({ x: o.x, dir: F.dir }, rnd(-0.5, 0.3) * F.dir, y, rnd(0.5, 0.9)); }, 140 + i * 30);
     this.goldenBell(F, 0.8, 0.8);
+  };
+
+
+  // ---------- demon (blood) visuals ----------
+  const bloodMat = (op = 0.95) => new THREE.MeshBasicMaterial({ map: TEX.crescent, color: 0xff1a2a, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const gore = (p, n = 10, sp = 4) => { fx.burst(p, 0xff1a2a, n, sp, 0.25, 0.55, { g: -6 }); fx.smoke(p, 0x3a0008, Math.max(2, n / 4 | 0), 0.8, 0.6, 0.3, 0.6, 0.3); };
+  P.bloodSpikes = function (x, n = 5, h = 1.2) {
+    for (let i = 0; i < n; i++) {
+      const c = new THREE.Mesh(new THREE.ConeGeometry(0.08 + Math.random() * 0.06, h * rnd(0.6, 1.2), 6), new THREE.MeshStandardMaterial({ color: 0x8a0010, emissive: 0xff1020, emissiveIntensity: 0.7, roughness: 0.3, metalness: 0.2 }));
+      c.position.set(x + rnd(-0.45, 0.45), 0, rnd(-0.3, 0.35)); c.rotation.z = rnd(-0.45, 0.45); const hh = c.geometry.parameters.height;
+      meshFx(fx, c, 0.9, (m, k) => { m.position.y = k < 0.12 ? -hh / 2 + (k / 0.12) * hh : k > 0.7 ? hh / 2 - (k - 0.7) / 0.3 * hh : hh / 2; });
+    }
+    gore(V(x, 0.4, 0.3), 14, 5); fx.ring(V(x, 0.04, 0.1), 0xff1a2a, 0.3, 2.2, 0.4, true);
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(1, 24), new THREE.MeshBasicMaterial({ color: 0x5a0008, transparent: true, opacity: 0.8, depthWrite: false })); pool.rotation.x = -Math.PI / 2; pool.position.set(x, 0.02, 0);
+    meshFx(fx, pool, 1.2, (m, k) => { m.scale.setScalar(0.9 * Math.min(1, k * 6)); m.material.opacity = 0.8 * (1 - k); });
+  };
+  P.bloodMoon = function (x, life = 1.6) {
+    const m = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshBasicMaterial({ color: 0xff2030, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+    m.position.set(x, 7, -22); const gl = glowSprite(TEX.glow, 0xff1020, 22, true, 0); gl.position.copy(m.position);
+    const grp = new THREE.Group(); grp.add(m); grp.add(gl);
+    meshFx(fx, grp, life, (g, k) => { const a = k < 0.2 ? k / 0.2 : k > 0.8 ? (1 - k) / 0.2 : 1; m.material.opacity = 0.6 * a; gl.material.opacity = 0.55 * a; m.scale.setScalar(4.2); });
+  };
+  P.bloodX = function (x, y, s = 1) {
+    for (const a of [0.8, -0.8]) { const q = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), bloodMat()); q.position.set(x, y, 0.4); q.rotation.z = a; meshFx(fx, q, 0.45, (m, k) => { m.scale.set(2.6 * s * Math.min(1, k * 8), 0.5 * s, 1); m.material.opacity = 0.95 * (1 - k); }); }
+    gore(V(x, y, 0.4), 18, 5);
   };
 
   // ================= projectiles =================
@@ -171,6 +224,16 @@ export function installSkills(Game, E) {
         base.render = (p) => { const s = Math.min(1, p.t / 5) * (0.95 + Math.sin(p.t * 0.5) * 0.05); m.position.set(p.x, p.y, 0.3); m.rotation.z = -p.dirX * Math.PI / 2; m.scale.setScalar(0.95 * s); gl.position.copy(m.position);
           if (p.t % 2 === 0) fx.add.add({ x: p.x - p.dirX * 0.25, y: p.y + rnd(-0.25, 0.25), z: 0.3, vx: -p.dirX * 1.5, vy: rnd(-0.3, 0.3), vz: 0, ay: 0, drag: 0.9, t: 0, life: 0.35, s: 0.25, c: [1, 0.85, 0.4], a: 0.9, r: 0 }); };
         base.onHit = (p) => { fx.ring(V(p.x, p.y, 0.3), 0xffd25a, 0.3, 2.2, 0.3); };
+        break;
+      }
+      case 'bloodwave': {
+        const grp = add(new THREE.Group());
+        for (let i = 0; i < 3; i++) { const q = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), bloodMat(0.9 - i * 0.2)); q.rotation.z = Math.PI / 2; q.position.x = -i * 0.18; q.scale.set(1.9 - i * 0.3, 0.8, 1); grp.add(q); }
+        const core = glowSprite(TEX.glow, 0xff1a2a, 1.8, true, 0.55); core.position.y = 0.2; grp.add(core);
+        Object.assign(base, { w: 0.4, h: 0.85, y: 0.85, fx: 'slashBig', col: 0xff1a2a, life: 110, low: false, chip: 10 });
+        base.render = (p) => { const s = Math.min(1, p.t / 6); grp.position.set(p.x, 0.85, 0.25); grp.scale.set(p.dirX * s, s * (1 + Math.sin(p.t * 0.4) * 0.06), 1);
+          if (p.t % 2 === 0) { fx.burst(V(p.x - p.dirX * 0.2, rnd(0.05, 0.5), 0.3), 0xff1a2a, 2, 2, 0.2, 0.4, { g: -4 }); fx.smoke(V(p.x - p.dirX * 0.4, 0.1, 0.1), 0x3a0008, 1, 0.7, 0.5, 0.2, 0.55, 0.2); } };
+        base.onHit = (p) => gore(V(p.x, 0.9, 0.3), 16, 4);
         break;
       }
       case 'windX': {
@@ -473,6 +536,24 @@ export function installSkills(Game, E) {
       if (t === 60) { const rune = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: TEX.rune, color: 0xd6a8ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); rune.position.set(D.x, D.y + 1.1, 0.6); meshFx(fx, rune, 1.4, (m, k) => { m.scale.setScalar(2.4 + k); m.material.opacity = k < 0.2 ? k * 5 : 1 - (k - 0.2) / 0.8; }); sfx('super'); }
       if (t === 112) { g.flash(0xd6a8ff, 0.6); g.shake(0.45); fx.hit(V(D.x, D.y + 0.9, 0.4), 0xb86bff, 2.6); fx.burst(V(D.x, D.y + 0.9, 0.4), 0x5affc8, 40, 6, 0.3, 0.8, { g: 0 }); fx.inkSplash(V(D.x, D.y + 1, 0.4), 0x150520, 5); dmgTick(g, A, D, 160); sfx('ko'); }
       if (t === 130) { D.state = 'airhit'; D.vy = 7; D.pushV = A.dir * 5; A.wsT = 1; return true; }
+    },
+    // ---------- Xue Sha: Blood Prison ----------
+    ultraDemon(g, A, D, t, s) {
+      if (t === 1) { g.cineDark = true; s.cx = D.x; g.bloodMoon(D.x, 2.6); sfx('blood'); }
+      const cx = s.cx; D.x = cx; D.heldPose = t % 10 < 5 ? BASE.airHurt : BASE.hurtHigh;
+      if (t < 40) { D.y += (1.6 - D.y) * 0.08; cam(g, V(cx + 1.2, 1.5, 5.8), V(cx, 1.4, 0), 36, 3); if (t % 8 === 2) { g.bloodSpikes(cx + rnd(-0.4, 0.4), 4, 1.8); dmgTick(g, A, D, 14); sfx('blood'); } }
+      if (t >= 40 && t < 96 && t % 7 === 0) {
+        const i = (t - 40) / 7 | 0, side = i % 2 ? 1 : -1;
+        A.x = cx + side * 1.3; A.y = Math.max(0, D.y - 0.4 + rnd(-0.2, 0.4)); A.dir = -side; A.cinePose = O(W(A, i % 2 ? 'hStrike' : 'bStrike'), { ground: 0 });
+        g.bloodX(cx, D.y + 1.0, 0.8); fx.sparks(V(cx, D.y + 1.0, 0.4), 0xff6070, 8, 7); dmgTick(g, A, D, 16); sfx('slash'); if (i % 2 === 0) g.afterImage(A, 1, 0x8a0010);
+        cam(g, V(cx + Math.sin(t * 0.05) * 2, 1.9, 6.2), V(cx, 1.5, 0), 36, 4);
+      }
+      if (t === 100) { A.x = cx - D.dir * 0.1; A.y = D.y + 1.8; A.cinePose = O(W(A, 'vWind'), { ground: 0 }); fx.glow(V(cx, A.y + 1.4, 0.3), 0xff1a2a, 0.5, 5, 0.5); sfx('super'); cam(g, V(cx, 1.8, 7.5), V(cx, 1.6, 0), 36, 4); }
+      if (t === 110) A.cinePose = O(W(A, 'vStrike'), { ground: 0 });
+      if (t > 110 && t < 118) { A.y = Math.max(0, A.y - 0.45); D.y = Math.max(0, D.y - 0.25); }
+      if (t === 116) { D.y = 0; g.bloodX(cx, 1.0, 2.2); g.flash(0xff4050, 0.55); g.shake(0.5); for (let i = 0; i < 7; i++) g.bloodSpikes(cx + (i - 3) * 0.6, 3, 2.2); fx.ring(V(cx, 0.05, 0), 0xff1a2a, 0.5, 9, 0.7, true); fx.inkSplash(V(cx, 1.2, 0.4), 0x2a0006, 5); dmgTick(g, A, D, 160); sfx('hitBig'); sfx('ko');
+        const heal = 60; A.hp = Math.min(A.maxhp, A.hp + heal); }
+      if (t === 146) { D.state = 'airhit'; D.vy = 6; D.pushV = -D.dir * 4; A.y = 0; return true; }
     },
     // ---------- Ming Jue: Buddha's Divine Palm ----------
     ultraMonk(g, A, D, t, s) {

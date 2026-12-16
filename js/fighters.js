@@ -93,6 +93,7 @@ function fwdPos(g, F, dx, y, dz = 0.3) { return V(F.x + F.dir * dx, y, dz); }
 
 // ======================= CHARACTERS =======================
 export const ROSTER = [];
+export const PROPS = { bell: 'models/bell.glb' };
 
 // ---------------- 1. 林渊 Lin Yuan — Yin-Yang Sword ----------------
 {
@@ -506,6 +507,76 @@ export const ROSTER = [];
         ev: [[20, (g, F) => { g.mantraRing(F, 1.2, true); g.sfx('super'); }]],
         hits: [{ f: 20, e: 32, x: [0.2, 4.0], y: [0, 2.2], grab: true, air: true }],
         cinema: 'ultraMonk' }),
+    },
+  });
+}
+
+
+// ---------------- 7. 血煞 Xue Sha — Demon Lord of Blood ----------------
+{
+  const st = O(BASE.idle, { hy: -0.01, cx: 0.18, rap: 0.6, rar: 0.25, ray: 0.15, rae: 1.45, raw: 0.0, aim: 1, aimx: 0.15, aimy: 0.9, aimz: 0.45, lap: 0.7, lar: 0.35, lay: 0.3, lae: 1.5, llk: 0.55, rlk: 0.45 });
+  const W = weaponPoses(st), K = kickPoses(st);
+  const BLOOD = 0xff1a2a, BLOOD2 = 0x8a0010;
+  const gore = (g, p, n = 10) => { g.fx.burst(p, BLOOD, n, 4, 0.24, 0.55, { g: -6 }); g.fx.smoke(p, 0x3a0008, 2, 0.8, 0.6, 0.3, 0.6, 0.3); };
+  ROSTER.push({
+    id: 'demon', name: 'XUE SHA', cn: '血煞', title: '血煞魔尊', sub: 'Blood Fiend Demon Lord', model: 'models/demon.glb', portrait: 'assets/portrait_demon.jpg',
+    height: 1.66, color: 0xff6a72, trail: BLOOD, trail2: BLOOD2, hp: 1050, walk: 2.1, weapon: true, aura: BLOOD,
+    stance: st, poses: { ...W, ...K },
+    moves: {
+      P1: mv({ anim: atk(W.hWind, W.hStrike, W.hFollow, st, [3, 7, 11, 19, 21]), len: 21, trail: [4, 12], cancel: [8, 17], chain: 'P2',
+        hits: [{ f: 7, e: 9, x: [0.2, 1.7], y: [0.4, 1.5], dmg: 42, stun: 16, bstun: 11, push: 1.6, hs: 7, col: BLOOD, fx: 'slash', ang: -0.2 }] }),
+      P2: mv({ anim: atk(W.bWind, W.bStrike, W.bStrike, st, [4, 8, 12, 22, 25]), len: 25, trail: [5, 13], cancel: [9, 21], chain: 'P3', vx: [[5, 2.2], [10, 0]],
+        hits: [{ f: 8, e: 10, x: [0.2, 1.8], y: [0.4, 1.9], dmg: 52, stun: 18, bstun: 12, push: 1.8, hs: 8, col: BLOOD, fx: 'slash', ang: 0.7 }] }),
+      P3: mv({ anim: atk(W.vWind, W.vStrike, W.vFollow, st, [7, 12, 16, 31, 34]), len: 34, trail: [9, 17], cancel: [13, 27], vx: [[9, 3], [14, 0]],
+        hits: [{ f: 12, e: 14, x: [0.2, 1.9], y: [0.0, 2.0], dmg: 78, stun: 24, bstun: 14, push: 2.6, kd: true, launch: 5, hs: 11, col: BLOOD, fx: 'slashBig', ang: -1.25, shake: 0.14 }],
+        ev: [[12, (g, F) => { gore(g, fwdPos(g, F, 1.3, 0.3), 16); g.fx.crack(V(F.x + F.dir * 1.3, 0, 0), BLOOD, 2.0); }]] }),
+      K1: mv({ anim: atk(K.fkChamber, K.fkStrike, K.fkStrike, st, [2, 6, 10, 17, 19]), len: 19, cancel: [7, 15], chain: 'K2', snap: 2.5,
+        hits: [{ f: 6, e: 8, x: [0.2, 1.1], y: [0.4, 1.0], dmg: 38, stun: 15, bstun: 10, push: 1.4, hs: 6, col: BLOOD, fx: 'blunt' }] }),
+      K2: mv({ anim: atk(K.rkChamber, K.rkStrike, K.rkStrike, st, [4, 8, 12, 22, 24]), len: 24, cancel: [9, 20], chain: 'K3', snap: 2.4,
+        hits: [{ f: 8, e: 10, x: [0.2, 1.25], y: [0.6, 1.3], dmg: 50, stun: 18, bstun: 12, push: 1.8, hs: 7, col: BLOOD, fx: 'blunt' }] }),
+      K3: mv({ anim: atk(W.rWind, W.rStrike, W.rStrike, st, [5, 11, 15, 28, 30]), len: 30, cancel: [12, 24], trail: [7, 16],
+        hits: [{ f: 11, e: 13, x: [0.2, 1.7], y: [0.3, 2.3], dmg: 62, stun: 22, bstun: 13, push: 2.2, launch: 8, juggle: 2, hs: 9, col: BLOOD, fx: 'slash', ang: 1.4 }] }),
+      cP: mv({ anim: atk(W.cWind, W.cStrike, W.cStrike, BASE.crouch, [3, 6, 10, 17, 19]), len: 19, crouch: true, cancel: [7, 15], chain: 'cP', trail: [4, 10],
+        hits: [{ f: 6, e: 8, x: [0.2, 1.7], y: [0.1, 0.9], dmg: 36, stun: 14, bstun: 10, push: 1.4, hs: 6, col: BLOOD, fx: 'slash', ang: 0.1 }] }),
+      cK: mv({ anim: atk(K.sweepWind, K.sweep, K.sweep, BASE.crouch, [3, 8, 14, 26, 28]), len: 28, crouch: true, cancel: [9, 20],
+        hits: [{ f: 8, e: 11, x: [0.2, 1.3], y: [0, 0.45], dmg: 60, stun: 20, bstun: 12, push: 1.5, low: true, kd: true, hs: 8, col: BLOOD, fx: 'blunt' }] }),
+      jP: mv({ air: true, anim: [[0, W.aWind], [4, W.aWind], [8, W.aStrike], [22, W.aStrike]], len: 22, trail: [4, 12],
+        hits: [{ f: 8, e: 12, x: [0.0, 1.6], y: [-0.6, 1.2], dmg: 58, stun: 18, bstun: 12, push: 1.2, ovh: true, hs: 7, col: BLOOD, fx: 'slash', ang: -1.0 }] }),
+      jK: mv({ air: true, anim: [[0, K.jkStrike], [20, K.jkStrike]], len: 20, snap: 3,
+        hits: [{ f: 4, e: 12, x: [0.0, 1.1], y: [-0.3, 0.7], dmg: 50, stun: 17, bstun: 11, push: 1.2, ovh: true, hs: 7, col: BLOOD, fx: 'blunt' }] }),
+      SP: mv({ type: 'special', cn: '血浪', name: 'Blood Wave', len: 42, trail: [8, 18], cancel: [16, 32],
+        anim: [[0, W.vWind], [10, W.vWind], [14, W.vStrike], [20, W.vFollow], [34, st], [42, st]],
+        ev: [[14, (g, F) => { gore(g, V(F.x + F.dir * 1.0, 0.2, 0.3), 14); g.spawnProj(F, 'bloodwave', { x: F.x + F.dir * 1.0, y: 0.85, vx: 6.2, dmg: 72, stun: 22 }); g.shake(0.08); g.sfx('blood'); }]] }),
+      SPF: mv({ type: 'special', cn: '血影斩', name: 'Blood Shadow Slash', len: 42, trail: [7, 20], inv: [6, 15], cancel: [20, 32], pass: true,
+        anim: [[0, W.tWind], [7, W.tWind], [10, O(W.hStrike, { cx: 0.6, llp: 1.1, llk: 1.0, rlp: -0.9, rlk: 0.2 })], [20, W.hFollow], [34, st], [42, st]],
+        vx: [[7, 15], [16, 0]],
+        hits: [{ f: 9, e: 16, x: [-0.6, 1.2], y: [0.2, 1.6], dmg: 60, stun: 28, bstun: 14, push: 0.4, hs: 8, col: BLOOD, fx: 'slashBig', ang: 0, chip: 8 }],
+        ev: [[8, (g, F) => { g.afterImage(F, 6, 0x8a0010); g.fx.smoke(V(F.x, 0.3, 0), 0x3a0008, 6, 1, 0.6, 0.4, 0.6); g.sfx('dash'); }],
+          [22, (g, F) => { const o = g.opp(F); if (o.lastHitBy === F && o.hitTimer > 0) { g.bloodX(o.x, o.y + 1.0, 1.1); g.applyDamage(F, o, 30); o.flashT = 3; g.sfx('blood'); g.shake(0.12); } }]] }),
+      SPD: mv({ type: 'special', cn: '血月升', name: 'Blood Moon Ascent', len: 48, inv: [1, 9], trail: [5, 24], cancel: [10, 13],
+        anim: [[0, W.rWind], [4, W.rWind], [8, W.rStrike], [14, O(W.rStrike, { ground: 0, hry: 3.14 })], [22, O(W.rStrike, { ground: 0, hry: 6.28 })], [36, BASE.jumpTuck], [48, st]],
+        jump: { f: 7, vy: 11, vx: 1.0 }, airUntilLand: true,
+        hits: [{ f: 6, e: 9, x: [0.1, 1.4], y: [0.2, 1.9], dmg: 62, stun: 24, launch: 9, juggle: 2, hs: 9, col: BLOOD, fx: 'slash', ang: 1.4, id: 1 },
+          { f: 12, e: 20, x: [-0.4, 1.3], y: [0.3, 2.5], dmg: 52, stun: 30, launch: 11, kd: true, hs: 9, col: BLOOD, fx: 'slashBig', ang: 1.5, id: 2, air: true }],
+        ev: [[8, (g, F) => { g.bloodSpikes(F.x + F.dir * 0.5, 4, 1.4); g.sfx('rise'); }], [14, (g, F) => { const q = g.fx.slash(V(F.x, F.y + 1.2, 0.3), 1.57, BLOOD, 3.2, F.dir, 0.35, 1.6); }]] }),
+      SPB: mv({ type: 'special', cn: '噬血刺', name: 'Blood Drain Pierce', len: 40, trail: [8, 18], cancel: [18, 30],
+        anim: [[0, W.tWind], [9, W.tWind], [12, O(W.tStrike, { hz: 0.08 })], [26, W.tStrike], [40, st]], vx: [[9, 5], [14, 0]],
+        hits: [{ f: 12, e: 15, x: [0.3, 2.1], y: [0.5, 1.4], dmg: 70, stun: 24, bstun: 14, push: 1.6, hs: 12, col: BLOOD, fx: 'pierceBig', drain: 0.6 }],
+        ev: [[16, (g, F) => { const o = g.opp(F); if (o.lastHitBy === F && o.hitTimer > 25) { F.hp = Math.min(F.maxhp, F.hp + 40); for (let i = 0; i < 16; i++) g.fx.add.add({ x: o.x, y: 1.0 + rnd(-0.3, 0.3), z: 0.3, vx: (F.x - o.x) * 2.2, vy: rnd(-0.5, 1), vz: 0, ay: 0, drag: 0.97, t: 0, life: 0.45, s: 0.22, c: [1, 0.1, 0.15], a: 1, r: 0 }); g.fxText(F, 'DRAIN +40'); g.sfx('blood'); } }]] }),
+      SPA: mv({ type: 'special', air: true, cn: '血坠', name: 'Crimson Plunge', len: 40, trail: [3, 40], dive: { vx: 6, vy: -12, f: 6 },
+        anim: [[0, W.aWind], [6, O(W.aStrike, { aimx: 0, aimy: -1, aimz: 0.6 })], [40, O(W.aStrike, { aimx: 0, aimy: -1, aimz: 0.6 })]],
+        hits: [{ f: 6, e: 40, x: [-0.1, 1.0], y: [-0.5, 0.8], dmg: 72, stun: 22, bstun: 14, push: 1.5, ovh: true, hs: 9, col: BLOOD, fx: 'slash', ang: -1.2 }],
+        land: (g, F) => { g.bloodSpikes(F.x + F.dir * 0.4, 5, 1.2); g.shake(0.1); } }),
+      SUPER: mv({ type: 'super', cn: '血海狂涛', name: 'Raging Sea of Blood', len: 96, inv: [0, 14], trail: [10, 70],
+        anim: [[0, W.vWind], [12, W.vWind], [16, W.vStrike], [26, W.hWind], [30, W.hStrike], [40, W.vWind], [46, W.vStrike], [80, W.vStrike], [96, st]],
+        ev: [[16, (g, F) => { g.bloodMoon(F.x + F.dir * 2, 1.6); g.spawnProj(F, 'bloodwave', { x: F.x + F.dir * 0.9, y: 0.85, vx: 7, dmg: 45, stun: 34, type: 'super', chip: 6 }); g.shake(0.15); g.sfx('blood'); }],
+          [30, (g, F) => { g.spawnProj(F, 'bloodwave', { x: F.x + F.dir * 0.9, y: 0.85, vx: 7, dmg: 45, stun: 34, type: 'super', chip: 6 }); g.sfx('blood'); }],
+          [46, (g, F) => { const p = g.spawnProj(F, 'bloodwave', { x: F.x + F.dir * 0.9, y: 0.85, vx: 7.5, dmg: 85, stun: 40, type: 'super', chip: 10 }); if (p) { p.launch = 10; p.kd = true; } g.flash(0xff4050, 0.3); g.shake(0.25); g.sfx('blood'); }]] }),
+      ULTRA: mv({ type: 'ultra', cn: '魔尊·血狱', name: "Demon Lord's Blood Prison", len: 54, inv: [0, 24],
+        anim: [[0, O(W.vWind)], [14, W.vWind], [18, O(W.vStrike, { aimx: 0, aimy: -1, aimz: 0.2 })], [54, st]],
+        ev: [[18, (g, F) => { for (let i = 0; i < 6; i++) setTimeout(() => g.bloodSpikes(F.x + F.dir * (0.8 + i * 0.55), 3, 1.0 + i * 0.12), i * 50); g.shake(0.2); g.sfx('blood'); }]],
+        hits: [{ f: 18, e: 32, x: [0.2, 4.0], y: [0, 1.8], grab: true, air: true }],
+        cinema: 'ultraDemon' }),
     },
   });
 }
