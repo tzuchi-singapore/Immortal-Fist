@@ -197,6 +197,100 @@ export function installSkills(Game, E) {
       if (Math.random() < 0.5) fx.add.add({ x: x + rnd(-3, 3) * open, y: rnd(1, 14), z: -11.5, vx: 0, vy: rnd(1, 3), vz: 0, ay: 0, t: 0, life: 1.2, s: 0.6, c: [1, 0.45, 0.15], a: 1, r: 0 }); });
   };
 
+
+  // ---------- flying Chinese dragon (body follows the head's path like a real serpent) ----------
+  const NP = 48;
+  let dragonGeo = null, dragonMap = null;
+  const getDragon = () => {
+    if (dragonGeo) return true; const g = GLTF && GLTF.prop_dragon; if (!g) return false;
+    g.scene.traverse(o => { if (o.isMesh && !dragonGeo) { dragonGeo = o.geometry; dragonMap = o.material.map; } });
+    return !!dragonGeo;
+  };
+  P.flyDragon = function (o) {
+    if (!getDragon()) return null;
+    const sc = o.scale || 3, life = o.life || 1.6, tint = new THREE.Color(o.color ?? 0xffffff), glowCol = new THREE.Color(o.glow ?? 0x7fe0ff);
+    const pts = Array.from({ length: NP }, () => new THREE.Vector3()), tans = Array.from({ length: NP }, () => new THREE.Vector3(1, 0, 0)), nors = Array.from({ length: NP }, () => new THREE.Vector3(0, 1, 0));
+    const uni = { pathP: { value: pts }, pathT: { value: tans }, pathN: { value: nors }, dScale: { value: sc }, dAlpha: { value: 0 }, dGlow: { value: glowCol } };
+    const mat = new THREE.MeshStandardMaterial({ map: dragonMap, color: tint, emissive: glowCol, emissiveIntensity: 0.1, roughness: 0.45, metalness: 0.3, transparent: true, side: THREE.DoubleSide });
+    mat.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, uni);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+        uniform vec3 pathP[${NP}]; uniform vec3 pathT[${NP}]; uniform vec3 pathN[${NP}]; uniform float dScale;
+        varying float vRim;`)
+        .replace('#include <beginnormal_vertex>', `
+        float ds = clamp((0.498 - position.x) / 0.996, 0.0, 1.0) * ${NP - 1}.0;
+        int di0 = int(floor(ds)); int di1 = min(di0 + 1, ${NP - 1}); float df = ds - float(di0);
+        vec3 dP = mix(pathP[di0], pathP[di1], df); vec3 dT = normalize(mix(pathT[di0], pathT[di1], df)); vec3 dN = normalize(mix(pathN[di0], pathN[di1], df));
+        dN = normalize(dN - dT * dot(dN, dT)); vec3 dB = cross(dT, dN);
+        vec3 objectNormal = normalize(dT * normal.x + dN * normal.y + dB * normal.z);`)
+        .replace('#include <begin_vertex>', `vec3 transformed = dP + (dN * (position.y - 0.075) + dB * position.z) * dScale;`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float dAlpha; uniform vec3 dGlow;')
+        .replace('#include <opaque_fragment>', `float rimD = pow(1.0 - clamp(abs(dot(normalize(vViewPosition), normal)), 0.0, 1.0), 2.0); outgoingLight += dGlow * rimD * 0.9;
+          #include <opaque_fragment>
+          gl_FragColor.a *= dAlpha;`);
+    };
+    const mesh = new THREE.Mesh(dragonGeo, mat); mesh.frustumCulled = false; mesh.renderOrder = 7;
+    const bodyLen = 0.996 * sc, path = o.path, up = new THREE.Vector3(0, 1, 0), tmp = new THREE.Vector3(), prev = new THREE.Vector3();
+    const sample = (t) => {
+      // walk back along the path in time, placing NP points at equal arc length behind the head
+      path(t, pts[0]); prev.copy(pts[0]); let acc = 0, k = 1, tt = t; const step = bodyLen / (NP - 1);
+      for (let it = 0; it < 4000 && k < NP; it++) {
+        tt -= 1 / 300; path(tt, tmp); const d = tmp.distanceTo(prev);
+        if (acc + d >= step) { const f = (step - acc) / Math.max(1e-6, d); pts[k].lerpVectors(prev, tmp, f); prev.copy(pts[k]); acc = 0; k++; tt += 1 / 300 * (1 - f); }
+        else { acc += d; prev.copy(tmp); }
+      }
+      for (; k < NP; k++) pts[k].copy(pts[k - 1]);
+      for (let i = 0; i < NP; i++) {
+        const a = pts[Math.max(0, i - 1)], b = pts[Math.min(NP - 1, i + 1)]; tans[i].subVectors(a, b); if (tans[i].lengthSq() < 1e-8) tans[i].set(1, 0, 0); tans[i].normalize();
+        nors[i].copy(up).addScaledVector(tans[i], -up.dot(tans[i])); if (nors[i].lengthSq() < 1e-4) nors[i].set(0, 0, 1); nors[i].normalize();
+      }
+    };
+    let t = 0;
+    return meshFx(fx, mesh, life, (m, k, dt) => {
+      t += dt; sample(t); uni.dAlpha.value = k < 0.08 ? k / 0.08 : k > 0.85 ? (1 - k) / 0.15 : 1;
+      if (Math.random() < 0.7) { const i = (Math.random() * NP) | 0; fx.add.add({ x: pts[i].x, y: pts[i].y, z: pts[i].z, vx: rnd(-0.5, 0.5), vy: rnd(-0.2, 0.6), vz: 0, ay: 0, t: 0, life: 0.5, s: 0.25 * sc / 3, c: [glowCol.r, glowCol.g, glowCol.b], a: 0.9, r: 0 }); }
+      if (o.onUpdate) o.onUpdate(pts[0], k, t);
+    });
+  };
+
+
+  // ---------- lightning ----------
+  const boltPts = (a, b, rough, depth = 5) => {
+    let pts = [a.clone(), b.clone()];
+    for (let d = 0; d < depth; d++) { const np = [pts[0]]; for (let i = 0; i < pts.length - 1; i++) { const p = pts[i], q = pts[i + 1]; const m = p.clone().lerp(q, 0.5); const len = p.distanceTo(q); const dir = q.clone().sub(p).normalize(); const perp = new THREE.Vector3(-dir.y, dir.x, 0); m.addScaledVector(perp, (Math.random() - 0.5) * len * rough); m.z += (Math.random() - 0.5) * len * rough * 0.3; np.push(m, q); } pts = np; rough *= 0.92; }
+    return pts;
+  };
+  const ribbon = (pts, w, col, op) => {
+    const n = pts.length, pos = new Float32Array(n * 2 * 3), idx = [];
+    for (let i = 0; i < n; i++) { const p = pts[i], q = pts[Math.min(n - 1, i + 1)], r = pts[Math.max(0, i - 1)]; const d = q.clone().sub(r).normalize(); const perp = new THREE.Vector3(-d.y, d.x, 0).multiplyScalar(w * (0.6 + 0.4 * Math.sin(i / n * Math.PI)));
+      pos.set([p.x + perp.x, p.y + perp.y, p.z], i * 6); pos.set([p.x - perp.x, p.y - perp.y, p.z], i * 6 + 3); if (i < n - 1) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx);
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); m.renderOrder = 8; m.frustumCulled = false; return m;
+  };
+  P.bolt = function (a, b, o = {}) {
+    const col = o.color ?? 0xb98cff, w = o.width ?? 0.07, life = o.life ?? 0.22, grp = new THREE.Group();
+    const build = () => { while (grp.children.length) { const c = grp.children.pop(); c.geometry.dispose(); c.material.dispose(); }
+      const pts = boltPts(a, b, o.rough ?? 0.35, o.depth ?? 5); grp.add(ribbon(pts, w * 3.2, col, 0.45)); grp.add(ribbon(pts, w, 0xffffff, 1));
+      const nb = o.branches ?? 2; for (let k = 0; k < nb; k++) { const i = 2 + (Math.random() * (pts.length - 4)) | 0; const p0 = pts[i]; const dir = b.clone().sub(a).normalize(); const end = p0.clone().addScaledVector(dir, a.distanceTo(b) * rnd(0.15, 0.3)).add(V(rnd(-0.6, 0.6), rnd(-0.4, 0.4), 0)); const bp = boltPts(p0, end, 0.5, 3); grp.add(ribbon(bp, w * 1.6, col, 0.35)); grp.add(ribbon(bp, w * 0.45, 0xffffff, 0.8)); } };
+    build(); let acc = 0;
+    meshFx(fx, grp, life, (g, k, dt) => { acc += dt; if (acc > 0.045) { acc = 0; build(); } g.children.forEach(c => c.material.opacity *= (k > 0.6 ? 0.85 : 1)); });
+    fx.glow(b, col, 0.3, o.impact ?? 1.8, 0.2, 0.9); fx.sparks(b, 0xe8dcff, 8, 7, null, 0.25, 0.3);
+    if (o.light !== false) this.flashLight(b, col, o.lightI ?? 6);
+    return grp;
+  };
+  P.skyBolt = function (x, o = {}) { const top = V(x + rnd(-0.6, 0.6), 9, -0.5), bot = V(x, o.y ?? 0.02, 0.2); this.bolt(top, bot, Object.assign({ width: 0.1, life: 0.3, branches: 3, rough: 0.28, depth: 6, impact: 2.8 }, o)); fx.ring(V(x, 0.05, 0), o.color ?? 0xb98cff, 0.3, 2.6, 0.35, true); fx.crack(V(x, 0, 0), 0xc8a0ff, 1.6); sfx('thunder'); };
+  let lightPool = [];
+  P.flashLight = function (pos, col, I = 6) {
+    let L = lightPool.find(l => !l.userData.busy); if (!L) { if (lightPool.length >= 3) return; L = new THREE.PointLight(col, 0, 8, 2); scene.add(L); lightPool.push(L); }
+    L.userData.busy = true; L.color.set(col); L.position.copy(pos).add(V(0, 0.3, 1)); let t = 0;
+    fx.item({ update(dt) { t += dt; L.intensity = I * Math.max(0, 1 - t / 0.25) * (0.6 + Math.random() * 0.4); if (t > 0.25) { L.intensity = 0; L.userData.busy = false; return false; } return true; }, dispose() { } });
+  };
+  P.stormClouds = function (x, life = 2.5) {
+    for (let i = 0; i < 14; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.smoke, color: 0x2a2040, transparent: true, opacity: 0, depthWrite: false }));
+      const sx = x + rnd(-5, 5), sy = rnd(5.5, 7.5), sz = rnd(-3, -1); m.position.set(sx, sy, sz); const s = rnd(3, 5.5); m.scale.set(s * 1.6, s, 1);
+      meshFx(fx, m, life, (mm, k, dt) => { mm.material.opacity = 0.85 * (k < 0.2 ? k / 0.2 : k > 0.8 ? (1 - k) / 0.2 : 1); mm.position.x += dt * 0.3; }); }
+  };
+
   // ================= projectiles =================
   P.makeProj = function (F, kind, o) {
     const g = this, dir = F.dir;
@@ -264,6 +358,15 @@ export function installSkills(Game, E) {
         base.render = (p) => { grp.position.set(p.x, p.y, 0.25); sp.rotation.y += 0.2;
           if (p.y <= 0.2 && !p.landed) { p.landed = true; p.vy = 0; p.hitsLeft = 0; fx.burst(V(p.x, 0.1, 0.3), 0xbfefff, 10, 3, 0.18, 0.45); fx.ring(V(p.x, 0.04, 0.1), 0x8fe3ff, 0.2, 1.3, 0.3, true); g.iceSpike(p.owner, p.x, 0, 0.6, 'v'); sfx('ice'); }
           if (p.landed) { grp.visible = false; } };
+        break;
+      }
+      case 'thunderOrb': {
+        const core = add(glowSprite(TEX.glow, 0xe0d0ff, 0.9, true, 1)), halo = add(glowSprite(TEX.glow, 0x9a6aff, 2.2, true, 0.7));
+        Object.assign(base, { w: 0.4, h: 0.4, fx: 'bluntBig', col: 0xb98cff, life: 120, multi: 10 });
+        base.hitsLeft = 2;
+        base.render = (p) => { core.position.set(p.x, p.y, 0.3); halo.position.copy(core.position); const s = Math.min(1, p.t / 5); core.scale.setScalar(0.9 * s * (0.85 + Math.random() * 0.3)); halo.scale.setScalar(2.2 * s);
+          if (p.t % 3 === 0) { const a = Math.random() * 6.28; g.bolt(V(p.x, p.y, 0.3), V(p.x + Math.cos(a) * 0.6, p.y + Math.sin(a) * 0.6, 0.3), { width: 0.03, life: 0.08, branches: 0, depth: 3, light: false, impact: 0.4 }); } };
+        base.onHit = (p) => { g.bolt(V(p.x, p.y + 1.5, 0.3), V(p.x, p.y, 0.3), { width: 0.05, life: 0.15, light: false }); sfx('zap'); };
         break;
       }
       case 'palm': {
@@ -585,6 +688,20 @@ export function installSkills(Game, E) {
       if (t === 60) { const rune = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: TEX.rune, color: 0xd6a8ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); rune.position.set(D.x, D.y + 1.1, 0.6); meshFx(fx, rune, 1.4, (m, k) => { m.scale.setScalar(2.4 + k); m.material.opacity = k < 0.2 ? k * 5 : 1 - (k - 0.2) / 0.8; }); sfx('super'); }
       if (t === 112) { g.flash(0xd6a8ff, 0.6); g.shake(0.45); fx.hit(V(D.x, D.y + 0.9, 0.4), 0xb86bff, 2.6); fx.burst(V(D.x, D.y + 0.9, 0.4), 0x5affc8, 40, 6, 0.3, 0.8, { g: 0 }); fx.inkSplash(V(D.x, D.y + 1, 0.4), 0x150520, 5); dmgTick(g, A, D, 160); sfx('ko'); }
       if (t === 130) { D.state = 'airhit'; D.vy = 7; D.pushV = A.dir * 5; A.wsT = 1; return true; }
+    },
+    // ---------- Zi Xiao: Ten-Thousand Thunder Heavenly Punishment ----------
+    ultraMage(g, A, D, t, s) {
+      if (t === 1) { g.cineDark = true; s.cx = D.x; g.stormClouds(D.x, 2.8); sfx('ultra'); }
+      const cx = s.cx; D.x = cx; D.heldPose = t % 8 < 4 ? BASE.airHurt : BASE.hurtHigh;
+      A.cinePose = O(BASE.castUp, { aim: 1, aimx: 0, aimy: 1, aimz: 0.2 });
+      cam(g, V(cx - A.dir * 0.8, 2.0, 7.2), V(cx, 2.0, 0), 40, 3);
+      if (t < 30) D.y += (1.2 - D.y) * 0.1;
+      if (t >= 20 && t < 110 && t % 6 === 0) { g.skyBolt(cx + rnd(-0.25, 0.25), { y: D.y + 0.8, width: 0.08, impact: 1.6 }); dmgTick(g, A, D, 15); g.shake(0.08); }
+      if (t >= 24 && t < 110 && t % 9 === 0) g.skyBolt(cx + rnd(-3.5, 3.5), { width: 0.06 });
+      if (t >= 30 && t < 110 && t % 4 === 0) g.bolt(A.tip(), V(cx + rnd(-0.2, 0.2), D.y + 1.0 + rnd(-0.3, 0.3), 0.3), { width: 0.045, life: 0.1, branches: 1, light: false });
+      if (t === 116) { g.bolt(V(cx, 14, -1), V(cx, 0.02, 0.2), { width: 0.45, life: 0.6, branches: 6, rough: 0.2, depth: 6, impact: 6, lightI: 14 }); g.flash(0xe8dcff, 0.8); g.shake(0.6); D.y = 0;
+        fx.ring(V(cx, 0.05, 0), 0xb98cff, 0.5, 10, 0.8, true); fx.crack(V(cx, 0, 0), 0xc8a0ff, 5); fx.smoke(V(cx, 0.2, 0), 0x6a5a9a, 14, 1.6, 1.0, 1.2, 0.5, 0.6); dmgTick(g, A, D, 170); sfx('thunder'); sfx('ko'); }
+      if (t === 146) { D.state = 'kd'; D.kdTimer = D.hp <= 0 ? 999 : 40; D.y = 0; return true; }
     },
     // ---------- Ye Huang: Heaven-Splitting Demon Blade ----------
     ultraLord(g, A, D, t, s) {

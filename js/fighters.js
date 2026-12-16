@@ -93,7 +93,7 @@ function fwdPos(g, F, dx, y, dz = 0.3) { return V(F.x + F.dir * dx, y, dz); }
 
 // ======================= CHARACTERS =======================
 export const ROSTER = [];
-export const PROPS = { bell: 'models/bell.glb' };
+export const PROPS = { bell: 'models/bell.glb', dragon: 'models/dragon.glb' };
 
 // ---------------- 1. 林渊 Lin Yuan — Yin-Yang Sword ----------------
 {
@@ -625,21 +625,21 @@ export const PROPS = { bell: 'models/bell.glb' };
         hits: [{ f: 6, e: 10, x: [0.0, 1.4], y: [-0.4, 1.1], dmg: 56, stun: 18, bstun: 12, push: 1.2, ovh: true, hs: 7, col: CR, fx: 'slash', ang: -1.0 }] }),
       jK: mv({ air: true, anim: [[0, K.jkStrike], [20, K.jkStrike]], len: 20, snap: 3,
         hits: [{ f: 4, e: 12, x: [0.0, 1.1], y: [-0.3, 0.7], dmg: 48, stun: 17, bstun: 11, push: 1.2, ovh: true, hs: 7, col: CR, fx: 'blunt' }] }),
-      SP: mv({ type: 'special', cn: '魔皇冲霄炮', name: 'Royal Demon Beam', len: 56, cancel: [30, 46],
+      SP: mv({ type: 'special', cn: '魔皇冲霄炮', name: 'Royal Demon Beam', len: 56, cancel: [20, 50],
         anim: [[0, O(st, { lap: 0.8, lae: 2.2, law: 1.2, cy: -0.3 })], [14, O(st, { lap: 0.9, lae: 2.3, law: 1.2, cy: -0.35 })], [17, beamPose], [46, beamPose], [56, st]],
         ev: [[4, (g, F) => { const p = F.rig.bones.LeftHand.getWorldPosition(V()); g.fx.glow(p, CR, 0.3, 1.6, 0.4); g.fx.burst(p, VIO, 10, 1.5, 0.25, 0.5, { g: 0 }); g.sfx('ghost'); }], [17, (g, F) => { g.demonBeam(F, 6.5, 0.6); g.sfx('ultra'); }]] }),
-      SPF: mv({ type: 'special', cn: '魔爪裂空', name: 'Demon Claw Rend', len: 40, cancel: [22, 30], snap: 2.6,
+      SPF: mv({ type: 'special', cn: '魔爪裂空', name: 'Demon Claw Rend', len: 40, cancel: [12, 34], snap: 2.6,
         anim: [[0, clawWind], [6, clawWind], [9, O(clawL, { hz: 0.08 })], [14, O(W.hStrike, { hz: 0.05 })], [22, clawL], [32, st], [40, st]], vx: [[6, 9], [16, 0]], trail: [12, 18],
         hits: [{ f: 9, e: 11, x: [0.1, 1.2], y: [0.4, 1.5], dmg: 40, stun: 22, bstun: 12, push: 0.3, hs: 7, col: CR, fx: 'blunt', id: 1, chip: 5 },
           { f: 14, e: 16, x: [0.1, 1.5], y: [0.3, 1.6], dmg: 55, stun: 24, bstun: 14, push: 2.4, kd: true, launch: 5, hs: 10, col: CR, fx: 'slashBig', ang: 0.4, id: 2, chip: 6 }],
         ev: [[7, (g, F) => { g.afterImage(F, 4, 0x6a1a3a); g.sfx('dash'); }], [9, (g, F) => g.clawMarks(F.x + F.dir * 0.8, 1.0, F.dir, 1.2)]] }),
-      SPD: mv({ type: 'special', cn: '魔焰升斩', name: 'Infernal Rising Slash', len: 46, inv: [1, 8], trail: [5, 22], cancel: [10, 13],
+      SPD: mv({ type: 'special', cn: '魔焰升斩', name: 'Infernal Rising Slash', len: 46, inv: [1, 8], trail: [5, 22], cancel: [8, 30],
         anim: [[0, W.rWind], [4, W.rWind], [8, W.rStrike], [22, O(W.rStrike, { ground: 0 })], [34, BASE.jumpTuck], [46, st]],
         jump: { f: 7, vy: 11, vx: 1.2 }, airUntilLand: true,
         hits: [{ f: 6, e: 9, x: [0.1, 1.3], y: [0.2, 1.8], dmg: 60, stun: 24, launch: 9, juggle: 2, hs: 8, col: CR, fx: 'slash', ang: 1.4, id: 1 },
           { f: 10, e: 18, x: [0.0, 1.2], y: [0.3, 2.4], dmg: 50, stun: 30, launch: 11, kd: true, hs: 8, col: VIO, fx: 'slashBig', ang: 1.5, id: 2, air: true }],
         ev: [[7, (g, F) => { aura(g, V(F.x, 0.3, 0.3), 16); g.fx.ring(V(F.x, 0.05, 0), CR, 0.3, 2.2, 0.35, true); g.sfx('rise'); }]] }),
-      SPB: mv({ type: 'special', cn: '噬魂魔爪', name: 'Soul-Rending Claw', len: 44, cancel: [20, 30],
+      SPB: mv({ type: 'special', cn: '噬魂魔爪', name: 'Soul-Rending Claw', len: 44, cancel: [16, 38],
         anim: [[0, O(st, { lap: 2.7, lar: 0.3, lae: 0.8, law: 1.0, cx: -0.15 })], [10, O(st, { lap: 2.8, lae: 0.8, law: 1.0, cx: -0.2 })], [14, O(clawL, { lap: 0.9, cx: 0.5 })], [34, clawL], [44, st]],
         ev: [[14, (g, F) => { const o = g.opp(F); const x = F.x + F.dir * Math.min(3.0, Math.max(1.2, Math.abs(o.x - F.x)));
           const claw = new THREE.Group(); const mat = new THREE.MeshBasicMaterial({ color: 0xc0204a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -658,10 +658,86 @@ export const PROPS = { bell: 'models/bell.glb' };
         hits: [...Array(10)].map((_, i) => ({ f: 11 + i * 5, e: 12 + i * 5, x: [-0.3, 1.5], y: [0, 2.4], dmg: 17, stun: 34, launch: 0, push: 0.1, hs: 4, col: CR, fx: i % 3 === 1 ? 'blunt' : 'slash', ang: (i % 2 ? 0.6 : -0.6), id: 60 + i, air: true, chip: 3 })),
         ev: [...[16, 31, 46].map(f => [f, (g, F) => g.clawMarks(F.x + F.dir * 0.9, 1.0, F.dir, 1.2)]), [70, (g, F) => { g.demonBeam(F, 7, 0.55); const z = g.projs[g.projs.length - 1]; if (z) { z.type = 'super'; z.dmg = 40; z.kdLast = true; } g.flash(0xff5060, 0.3); }]] }),
       ULTRA: mv({ type: 'ultra', cn: '魔皇·裂天', name: 'Heaven-Splitting Demon Blade', len: 52, inv: [0, 22],
-        anim: [[0, W.tWind], [10, W.tWind], [14, W.tStrike], [52, st]], vx: [[10, 14], [20, 0]],
-        ev: [[10, (g, F) => { g.afterImage(F, 6, 0x6a1a3a); g.sfx('dash'); }]],
-        hits: [{ f: 13, e: 22, x: [-0.2, 1.5], y: [0, 2.2], grab: true, air: true }],
+        anim: [[0, W.tWind], [4, W.tWind], [7, W.tStrike], [52, st]], vx: [[4, 18], [16, 0]],
+        ev: [[4, (g, F) => { g.afterImage(F, 6, 0x6a1a3a); g.sfx('dash'); }], [6, (g, F) => { g.fx.slash(V(F.x + F.dir * 1.6, 1.0, 0.3), 0, CR, 3.4, F.dir, 0.3, 1.3); }]],
+        hits: [{ f: 4, e: 20, x: [-0.4, 3.6], y: [-0.2, 3.0], grab: true, air: true }],
         cinema: 'ultraLord' }),
+    },
+  });
+}
+
+
+// ---------------- 9. 紫霄 Zi Xiao — Violet Thunder Fairy ----------------
+{
+  const st = O(BASE.idle, { cx: 0.1, rap: 0.65, rar: 0.25, ray: 0.15, rae: 1.45, raw: 0.0, aim: 1, aimx: 0.1, aimy: 1, aimz: 0.35, lap: 0.8, lar: 0.35, lay: 0.3, lae: 1.5, law: 0.6 });
+  const W = weaponPoses(st), K = kickPoses(st);
+  const VIO = 0xb98cff, LIT = 0xe8dcff;
+  const raise = O(BASE.castUp, { rap: 2.7, rae: 0.3, aim: 1, aimx: 0, aimy: 1, aimz: 0.1, lap: 1.6, lae: 0.6 });
+  const point = O(st, { hry: -0.2, cx: 0.2, rap: 1.5, rae: 0.15, aim: 1, aimx: 0, aimy: 0.25, aimz: 1, lap: 1.0, lar: 0.5, lae: 1.2, llp: 0.55, llk: 0.7, rlp: -0.4, rlk: 0.4 });
+  let s0 = 0;
+  const spark = (g, p, n = 8) => { g.fx.burst(p, VIO, n, 3, 0.2, 0.4, { g: 0 }); g.fx.sparks(p, LIT, n, 8); };
+  ROSTER.push({
+    id: 'mage', name: 'ZI XIAO', cn: '紫霄', title: '紫雷仙子', sub: 'Violet Thunder Fairy', model: 'models/mage.glb', portrait: 'assets/portrait_mage.jpg',
+    height: 1.56, color: 0xd0b0ff, trail: VIO, trail2: 0x6a3aff, hp: 950, walk: 2.5, weapon: true, aura: VIO,
+    stance: st, poses: { ...W, ...K, raise, point },
+    moves: {
+      P1: mv({ anim: atk(O(W.tWind, { aimx: 0, aimy: 0.2, aimz: 1 }), O(W.tStrike, { aimx: 0, aimy: 0.1, aimz: 1 }), null, st, [3, 6, 10, 17, 19]), len: 19, trail: [4, 10], cancel: [7, 15], chain: 'P2',
+        hits: [{ f: 6, e: 8, x: [0.3, 1.75], y: [0.7, 1.3], dmg: 36, stun: 15, bstun: 10, push: 1.5, hs: 6, col: VIO, fx: 'pierce' }],
+        ev: [[6, (g, F) => spark(g, F.tip(), 5)]] }),
+      P2: mv({ anim: atk(W.hWind, W.hStrike, W.hFollow, st, [4, 8, 12, 21, 24]), len: 24, trail: [5, 13], cancel: [9, 20], chain: 'P3',
+        hits: [{ f: 8, e: 10, x: [0.2, 1.8], y: [0.3, 1.6], dmg: 46, stun: 18, bstun: 12, push: 1.8, hs: 7, col: VIO, fx: 'slash', ang: -0.2 }] }),
+      P3: mv({ anim: atk(W.vWind, W.vStrike, W.vFollow, st, [6, 11, 15, 30, 33]), len: 33, trail: [8, 16], cancel: [12, 26],
+        hits: [{ f: 11, e: 13, x: [0.2, 1.9], y: [0.0, 1.9], dmg: 70, stun: 24, bstun: 14, push: 2.4, kd: true, launch: 5, hs: 10, col: VIO, fx: 'bluntBig', shake: 0.12 }],
+        ev: [[11, (g, F) => { const x = F.x + F.dir * 1.4; g.bolt(V(x, 3.5, 0.2), V(x, 0.05, 0.2), { width: 0.06, life: 0.2 }); spark(g, V(x, 0.2, 0.3), 10); g.sfx('zap'); }]] }),
+      K1: mv({ anim: atk(K.fkChamber, K.fkStrike, K.fkStrike, st, [2, 5, 9, 15, 17]), len: 17, cancel: [6, 13], chain: 'K2', snap: 2.6,
+        hits: [{ f: 5, e: 7, x: [0.2, 1.1], y: [0.4, 1.0], dmg: 32, stun: 14, bstun: 10, push: 1.3, hs: 6, col: 0xffffff, fx: 'blunt' }] }),
+      K2: mv({ anim: atk(K.rkChamber, K.rkStrike, K.rkStrike, st, [3, 7, 11, 20, 22]), len: 22, cancel: [8, 18], chain: 'K3', snap: 2.4,
+        hits: [{ f: 7, e: 9, x: [0.2, 1.25], y: [0.6, 1.3], dmg: 44, stun: 17, bstun: 11, push: 1.7, hs: 7, col: 0xffffff, fx: 'blunt' }] }),
+      K3: mv({ anim: atk(W.rWind, W.rStrike, W.rStrike, st, [5, 10, 14, 27, 29]), len: 29, cancel: [11, 23], trail: [6, 15],
+        hits: [{ f: 10, e: 12, x: [0.2, 1.7], y: [0.3, 2.3], dmg: 58, stun: 22, bstun: 13, push: 2.2, launch: 8, juggle: 2, hs: 9, col: VIO, fx: 'slash', ang: 1.4 }] }),
+      cP: mv({ anim: atk(O(BASE.crouch, { rap: 0.9, rae: 2.0, aim: 1, aimx: 0, aimy: -0.1, aimz: 1 }), O(BASE.crouch, { cx: 0.6, rap: 1.35, rae: 0.1, aim: 1, aimx: 0, aimy: -0.15, aimz: 1 }), null, BASE.crouch, [2, 5, 9, 15, 17]), len: 17, crouch: true, cancel: [6, 14], chain: 'cP', trail: [3, 9],
+        hits: [{ f: 5, e: 7, x: [0.2, 1.7], y: [0.2, 0.8], dmg: 33, stun: 14, bstun: 10, push: 1.4, hs: 6, col: VIO, fx: 'pierce' }] }),
+      cK: mv({ anim: atk(K.sweepWind, K.sweep, K.sweep, BASE.crouch, [3, 8, 14, 26, 28]), len: 28, crouch: true, cancel: [9, 20],
+        hits: [{ f: 8, e: 11, x: [0.2, 1.4], y: [0, 0.45], dmg: 56, stun: 20, bstun: 12, push: 1.5, low: true, kd: true, hs: 8, col: 0xffffff, fx: 'blunt' }] }),
+      jP: mv({ air: true, anim: [[0, W.aWind], [4, W.aWind], [8, W.aStrike], [22, W.aStrike]], len: 22, trail: [4, 12],
+        hits: [{ f: 8, e: 12, x: [0.0, 1.6], y: [-0.6, 1.2], dmg: 52, stun: 18, bstun: 12, push: 1.2, ovh: true, hs: 7, col: VIO, fx: 'slash', ang: -1.0 }] }),
+      jK: mv({ air: true, anim: [[0, K.jkStrike], [20, K.jkStrike]], len: 20, snap: 3,
+        hits: [{ f: 4, e: 12, x: [0.0, 1.1], y: [-0.3, 0.7], dmg: 46, stun: 17, bstun: 11, push: 1.2, ovh: true, hs: 7, col: 0xffffff, fx: 'blunt' }] }),
+      SP: mv({ type: 'special', cn: '雷珠', name: 'Thunder Orb', len: 40, cancel: [14, 32],
+        anim: [[0, O(st, { rap: 1.2, rae: 1.6, aim: 1, aimx: 0, aimy: 1, aimz: 0.2 })], [10, O(st, { rap: 1.3, rae: 1.7, aim: 1, aimx: 0, aimy: 1, aimz: 0.2 })], [14, point], [30, point], [40, st]],
+        ev: [[4, (g, F) => { const p = F.tip(); g.bolt(V(p.x, p.y + 1.2, 0.3), p, { width: 0.04, life: 0.12, branches: 0, light: false, impact: 0.8 }); }], [14, (g, F) => { spark(g, F.tip(), 8); g.spawnProj(F, 'thunderOrb', { x: F.x + F.dir * 1.0, y: 1.05, vx: 6, dmg: 38, stun: 22 }); g.sfx('zap'); }]] }),
+      SPF: mv({ type: 'special', cn: '雷闪', name: 'Lightning Flash Step', len: 38, inv: [5, 14], cancel: [18, 30], pass: true, trail: [6, 16],
+        anim: [[0, W.tWind], [5, W.tWind], [8, O(W.tStrike, { cx: 0.6, llp: 1.1, llk: 1.0, rlp: -0.9, rlk: 0.2 })], [18, W.tStrike], [30, st], [38, st]],
+        vx: [[5, 17], [14, 0]],
+        hits: [{ f: 7, e: 10, x: [-0.6, 1.2], y: [0.2, 1.6], dmg: 35, stun: 26, bstun: 12, push: 0.3, hs: 6, col: VIO, fx: 'bluntBig', id: 1, chip: 5 },
+          { f: 12, e: 15, x: [-1.2, 1.0], y: [0.2, 1.6], dmg: 40, stun: 26, bstun: 12, push: 1.8, hs: 8, col: VIO, fx: 'bluntBig', id: 2, chip: 5, launch: 4, kd: true }],
+        ev: [[5, (g, F) => { g.afterImage(F, 5, 0x6a3aff); s0 = F.x; g.sfx('zap'); }], [14, (g, F) => { g.bolt(V(s0, 1.0, 0.3), V(F.x, 1.0, 0.3), { width: 0.06, life: 0.2, branches: 2, depth: 5 }); }]] }),
+      SPD: mv({ type: 'special', cn: '天雷引', name: 'Heavenly Thunder Call', len: 46, cancel: [18, 34],
+        anim: [[0, st], [8, raise], [34, raise], [46, st]], inv: [1, 6],
+        ev: [[8, (g, F) => { const p = F.tip(); g.bolt(V(p.x, 9, -0.3), p, { width: 0.07, life: 0.2, branches: 2 }); g.sfx('zap'); }],
+          [14, (g, F) => { const x = F.x + F.dir * 1.1; g.skyBolt(x); g.spawnProj(F, 'zone', { x, y: 1.2, w: 0.55, h: 1.3, dmg: 45, stun: 28, life: 20, activeFrom: 0, activeTo: 14, col: VIO, fx: 'bluntBig', launch: 0, push: 0.2, hits: 2, multi: 7, kdLast: true }); }],
+          [22, (g, F) => g.skyBolt(F.x + F.dir * 1.1, { width: 0.07 })]] }),
+      SPB: mv({ type: 'special', cn: '雷网', name: 'Chain Lightning', len: 48, cancel: [24, 38],
+        anim: [[0, O(st, { rap: 1.2, rae: 1.6, aim: 1, aimx: 0, aimy: 1, aimz: 0.2 })], [10, point], [38, point], [48, st]],
+        ev: [[10, (g, F) => { const o = g.opp(F); const reach = Math.abs(o.x - F.x) < 3.8 && o.hurtbox(); const tgt = reach ? V(o.x, o.y + 1.0, 0.3) : V(F.x + F.dir * 3.0, 1.0, 0.3);
+          for (let i = 0; i < 4; i++) setTimeout(() => g.bolt(F.tip(), reach ? V(o.x, o.y + rnd(0.6, 1.3), 0.3) : tgt, { width: 0.05, life: 0.12, branches: 2, light: i === 0 }), i * 90);
+          g.spawnProj(F, 'zone', { x: tgt.x, y: tgt.y, w: 0.5, h: 0.9, dmg: 24, stun: 30, life: 28, activeFrom: 0, activeTo: 26, col: VIO, fx: 'blunt', push: 0.05, hits: 3, multi: 6 }); g.sfx('zap'); }]] }),
+      SPA: mv({ type: 'special', air: true, cn: '雷坠', name: 'Thunderfall Dive', len: 40, trail: [3, 40], dive: { vx: 5, vy: -13, f: 6 },
+        anim: [[0, W.aWind], [6, O(W.aStrike, { aimx: 0, aimy: -1, aimz: 0.5 })], [40, O(W.aStrike, { aimx: 0, aimy: -1, aimz: 0.5 })]],
+        hits: [{ f: 6, e: 40, x: [-0.1, 1.0], y: [-0.6, 0.8], dmg: 68, stun: 22, bstun: 14, push: 1.5, ovh: true, hs: 9, col: VIO, fx: 'bluntBig' }],
+        land: (g, F) => { g.skyBolt(F.x + F.dir * 0.3, { width: 0.07 }); g.shake(0.1); } }),
+      SUPER: mv({ type: 'super', cn: '九霄雷阵', name: 'Nine-Heaven Thunder Array', len: 100, inv: [0, 14],
+        anim: [[0, st], [10, raise], [84, raise], [100, st]],
+        ev: [[10, (g, F) => { g.stormClouds(F.x + F.dir * 2, 1.8); const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: TEX.seal, color: VIO, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(F.x + F.dir * 2, 0.04, 0); meshFx(g.fx, m, 1.5, (mm, k, dt) => { mm.scale.setScalar(5 * Math.min(1, k * 5)); mm.rotation.z += dt * 2; mm.material.opacity = 1 - k; }); }],
+          ...[18, 24, 30, 36, 42, 48, 54, 60].map((f, i) => [f, (g, F) => { const o = g.opp(F); const x = Math.abs(o.x - F.x) < 4.5 ? o.x + rnd(-0.25, 0.25) : F.x + F.dir * (1 + i * 0.4); g.skyBolt(x, { width: 0.07 });
+            g.spawnProj(F, 'zone', { x, y: 1.0, w: 0.5, h: 1.2, dmg: 18, stun: 30, life: 4, activeFrom: 0, activeTo: 3, col: VIO, fx: 'blunt', push: 0.05, type: 'super', chip: 3 }); }]),
+          [72, (g, F) => { const o = g.opp(F); const x = Math.abs(o.x - F.x) < 4.5 ? o.x : F.x + F.dir * 2.5; g.bolt(V(x, 12, -0.5), V(x, 0.02, 0.2), { width: 0.3, life: 0.45, branches: 5, impact: 4, lightI: 10 }); g.flash(0xe8dcff, 0.5); g.shake(0.35); g.sfx('thunder');
+            const z = g.spawnProj(F, 'zone', { x, y: 1.0, w: 0.7, h: 1.4, dmg: 95, stun: 40, life: 4, activeFrom: 0, activeTo: 3, col: VIO, fx: 'bluntBig', push: 1, type: 'super', launch: 10, kd: true, chip: 12 }); }]] }),
+      ULTRA: mv({ type: 'ultra', cn: '万雷天罚', name: 'Ten-Thousand Thunder Punishment', len: 52, inv: [0, 24],
+        anim: [[0, st], [12, raise], [52, st]],
+        ev: [[14, (g, F) => { const o = g.opp(F); g.skyBolt(Math.abs(o.x - F.x) < 4.5 ? o.x : F.x + F.dir * 2, { width: 0.12, impact: 3 }); g.shake(0.2); }]],
+        hits: [{ f: 14, e: 26, x: [0.2, 4.5], y: [-0.2, 3.0], grab: true, air: true }],
+        cinema: 'ultraMage' }),
     },
   });
 }

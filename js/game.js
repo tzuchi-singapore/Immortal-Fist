@@ -613,7 +613,7 @@ class Game {
           const dirSave = owner.dir; owner.dir = p.dirX;
           this.resolveHit(owner, D, h, fakeM, { x: Math.max(hb.x0, Math.min(hb.x1, p.x)), y: Math.max(hb.y0 + 0.3, Math.min(hb.y1 - 0.2, p.y)) });
           owner.dir = dirSave;
-          p.hitsLeft--; p.cool = p.multi || 999; p.onHit?.(p);
+          p.hitsLeft--; p.cool = p.multi || 999; p.onHit?.(p); if (owner.state === 'attack') owner.connected = true;
         }
       }
       p.cool--;

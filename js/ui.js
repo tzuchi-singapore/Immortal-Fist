@@ -38,7 +38,7 @@ export class UI {
       <div class="picks"><div class="pk" id="pk1"></div><div class="pvs">VS</div><div class="pk c" id="pk2"></div></div>
       <div class="cards"></div>
       <div class="sel-opts">
-        <div class="opt" id="o-mode"></div><div class="opt" id="o-diff"></div><div class="opt" id="o-guard"></div><div class="opt" id="o-stage"></div><div class="opt" id="o-music">♪ MUSIC</div>
+        <div class="opt" id="o-mode"></div><div class="opt" id="o-diff"></div><div class="opt" id="o-guard"></div><div class="opt" id="o-stage"></div><div class="opt" id="o-music">♪ MUSIC</div><div class="opt" id="o-ctrl">⚙ CONTROLS</div>
       </div>
       <div class="sel-go"><button id="rnd" class="btn ghost">RANDOM CPU</button><button id="go" class="btn gold" disabled>FIGHT 开战</button></div>`;
     this.root.appendChild(s);
@@ -66,6 +66,7 @@ export class UI {
     s.querySelector('#o-diff').onclick = () => { g.opts.diff = (g.opts.diff + 1) % 3; sfx('select'); refresh(); };
     s.querySelector('#o-guard').onclick = () => { g.opts.autoGuard = !g.opts.autoGuard; sfx('select'); refresh(); };
     s.querySelector('#o-stage').onclick = () => { stage = (stage + 1) % STAGE_LIST.length; sfx('select'); refresh(); };
+    s.querySelector('#o-ctrl').onclick = () => { sfx('select'); this.controls(); };
     s.querySelector('#o-music').onclick = (e) => { const on = toggleMusic(); e.target.textContent = on ? '♪ MUSIC' : '♪ OFF'; };
     s.querySelector('#pk1').onclick = () => { pick[0] = null; step = 0; sfx('select'); refresh(); };
     s.querySelector('#pk2').onclick = () => { pick[1] = null; sfx('select'); refresh(); };
@@ -141,10 +142,11 @@ export class UI {
   pause(on, F) {
     let el = $('#pause'); if (el) el.remove(); if (!on) return;
     el = h('div', 'screen pause'); el.id = 'pause';
-    el.innerHTML = `<div class="pbox"><div class="ph">PAUSE 暂停</div><button class="btn" id="pr">RESUME</button><button class="btn" id="pc">COMMAND LIST 出招表</button><button class="btn" id="prs">RESTART</button><button class="btn" id="psel">CHARACTER SELECT</button></div>`;
+    el.innerHTML = `<div class="pbox"><div class="ph">PAUSE 暂停</div><button class="btn" id="pr">RESUME</button><button class="btn" id="pc">COMMAND LIST 出招表</button><button class="btn" id="pctl">CONTROLS ⚙</button><button class="btn" id="prs">RESTART</button><button class="btn" id="psel">CHARACTER SELECT</button></div>`;
     this.root.appendChild(el);
     el.querySelector('#pr').onclick = () => this.g.togglePause();
     el.querySelector('#pc').onclick = () => this.commands(F.def);
+    el.querySelector('#pctl').onclick = () => { el.style.display = 'none'; this.controls(() => { el.style.display = ''; }); };
     el.querySelector('#prs').onclick = () => { this.g.togglePause(); this.g.wins = [0, 0]; this.g.round = 1; this.g.startRound(); };
     el.querySelector('#psel').onclick = () => { this.g.paused = false; this.g.state = 'menu'; setMusic('menu'); this.select(); };
   }
@@ -179,30 +181,100 @@ export class UI {
     el.querySelector('#rsel').onclick = () => { this.g.state = 'menu'; setMusic('menu'); this.select(); };
   }
   // ---------------- touch controls ----------------
+  loadLayout() {
+    const def = { stick: 130, btn: 78, opacity: 0.85, mode: 'float', sx: 150, sy: 140, pos: null };
+    let L = {}; try { L = JSON.parse(localStorage.getItem('if_ctrl') || '{}'); } catch (e) { }
+    this.L = Object.assign(def, L);
+    if (!this.L.pos) this.L.pos = this.defaultBtnPos(this.L.btn);
+  }
+  defaultBtnPos(s) { // px from right / bottom edges (button centres)
+    return { P: { r: 2.45 * s, b: 0.62 * s }, K: { r: 1.35 * s, b: 0.55 * s }, SP: { r: 1.9 * s, b: 1.62 * s }, F: { r: 0.62 * s, b: 1.45 * s } };
+  }
+  saveLayout() { try { localStorage.setItem('if_ctrl', JSON.stringify(this.L)); } catch (e) { } }
   buildTouch() {
+    this.loadLayout();
     const tc = h('div', 'touch'); tc.id = 'touch';
-    tc.innerHTML = `<div class="stickzone" id="stickzone"><div class="stick" id="stick"><div class="knob" id="knob"></div></div></div>
-      <div class="btns"><button data-k="SP" class="tb sp">SP</button><button data-k="P" class="tb p">P</button><button data-k="K" class="tb k">K</button><button data-k="F" class="tb f">F</button></div>`;
+    tc.innerHTML = `<div class="stickzone" id="stickzone"></div><div class="stick" id="stick"><div class="knob" id="knob"></div></div>
+      <button data-k="SP" class="tb sp">SP</button><button data-k="P" class="tb p">P</button><button data-k="K" class="tb k">K</button><button data-k="F" class="tb f">F</button>`;
     document.body.appendChild(tc);
     const T = this.touch;
     tc.querySelectorAll('.tb').forEach(b => {
       const k = b.dataset.k;
-      const dn = (e) => { e.preventDefault(); T.h[k] = true; b.classList.add('on'); initAudio(); };
-      const up = (e) => { e.preventDefault(); T.h[k] = false; b.classList.remove('on'); };
+      const dn = (e) => { e.preventDefault(); if (this.editing) return this.dragStart(e, b, k); T.h[k] = true; b.classList.add('on'); initAudio(); };
+      const up = (e) => { e.preventDefault(); if (this.editing) return; T.h[k] = false; b.classList.remove('on'); };
       b.addEventListener('touchstart', dn, { passive: false }); b.addEventListener('touchend', up, { passive: false }); b.addEventListener('touchcancel', up, { passive: false });
       b.addEventListener('mousedown', dn); b.addEventListener('mouseup', up); b.addEventListener('mouseleave', up);
     });
     const zone = tc.querySelector('#stickzone'), stick = tc.querySelector('#stick'), knob = tc.querySelector('#knob');
     let id = null, cx = 0, cy = 0;
+    const R = () => this.L.stick / 2;
     const setDir = (dx, dy) => {
-      const d = Math.hypot(dx, dy), R = 46; const k = Math.min(1, d / R); knob.style.transform = `translate(${dx / (d || 1) * k * R}px,${dy / (d || 1) * k * R}px)`;
-      const a = Math.atan2(-dy, dx), dead = d < 16;
-      T.h.right = !dead && Math.cos(a) > 0.42; T.h.left = !dead && Math.cos(a) < -0.42; T.h.up = !dead && Math.sin(a) > 0.5; T.h.down = !dead && Math.sin(a) < -0.5;
+      const d = Math.hypot(dx, dy), max = R() * 0.55, k = Math.min(1, d / max);
+      knob.style.transform = `translate(${dx / (d || 1) * k * max}px,${dy / (d || 1) * k * max}px)`;
+      const dead = d < R() * 0.22; const a = Math.atan2(-dy, dx) * 180 / Math.PI; // 8-way sectors
+      const inS = (c) => { let x = Math.abs(((a - c + 540) % 360) - 180); return x <= 67.5; };
+      T.h.right = !dead && inS(0); T.h.up = !dead && inS(90); T.h.left = !dead && inS(180); T.h.down = !dead && inS(-90);
+      stick.classList.toggle('dir', !dead);
     };
-    zone.addEventListener('touchstart', (e) => { e.preventDefault(); const t = e.changedTouches[0]; id = t.identifier; const r = zone.getBoundingClientRect(); cx = t.clientX; cy = t.clientY; stick.style.left = (t.clientX - r.left) + 'px'; stick.style.top = (t.clientY - r.top) + 'px'; stick.classList.add('on'); setDir(0, 0); }, { passive: false });
-    zone.addEventListener('touchmove', (e) => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === id) setDir(t.clientX - cx, t.clientY - cy); }, { passive: false });
-    const end = (e) => { for (const t of e.changedTouches) if (t.identifier === id) { id = null; setDir(0, 0); T.h.left = T.h.right = T.h.up = T.h.down = false; stick.classList.remove('on'); } };
-    zone.addEventListener('touchend', end); zone.addEventListener('touchcancel', end);
+    const placeBase = (x, y) => { stick.style.left = x + 'px'; stick.style.top = y + 'px'; };
+    this.resetStickBase = () => { placeBase(this.L.sx, innerHeight - this.L.sy); };
+    const start = (e) => {
+      e.preventDefault(); if (this.editing) return this.dragStart(e, stick, 'stick');
+      const t = e.changedTouches ? e.changedTouches[0] : e; id = t.identifier ?? 'm';
+      if (this.L.mode === 'fixed') { const r = stick.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; }
+      else { cx = t.clientX; cy = t.clientY; placeBase(cx, cy); }
+      stick.classList.add('on'); setDir(t.clientX - cx, t.clientY - cy); initAudio();
+    };
+    const move = (e) => { if (this.editing) return; const list = e.changedTouches || [e]; for (const t of list) if ((t.identifier ?? 'm') === id) { e.preventDefault(); setDir(t.clientX - cx, t.clientY - cy); } };
+    const end = (e) => { const list = e.changedTouches || [e]; for (const t of list) if ((t.identifier ?? 'm') === id) { id = null; setDir(0, 0); T.h.left = T.h.right = T.h.up = T.h.down = false; stick.classList.remove('on'); if (this.L.mode !== 'fixed') this.resetStickBase(); } };
+    zone.addEventListener('touchstart', start, { passive: false }); stick.addEventListener('touchstart', start, { passive: false });
+    window.addEventListener('touchmove', move, { passive: false }); window.addEventListener('touchend', end); window.addEventListener('touchcancel', end);
+    addEventListener('resize', () => this.applyLayout());
+    this.applyLayout();
+  }
+  applyLayout() {
+    const L = this.L, tc = $('#touch'); if (!tc) return;
+    const st = tc.querySelector('#stick'); st.style.width = st.style.height = L.stick + 'px'; st.style.margin = `${-L.stick / 2}px 0 0 ${-L.stick / 2}px`;
+    const kn = tc.querySelector('#knob'); const ks = L.stick * 0.44; kn.style.width = kn.style.height = ks + 'px'; kn.style.margin = `${-ks / 2}px`;
+    this.resetStickBase && this.resetStickBase();
+    tc.querySelectorAll('.tb').forEach(b => { const p = L.pos[b.dataset.k], s = b.dataset.k === 'F' ? L.btn * 0.9 : L.btn;
+      b.style.width = b.style.height = s + 'px'; b.style.fontSize = (s * 0.3) + 'px'; b.style.right = (p.r - s / 2) + 'px'; b.style.bottom = (p.b - s / 2) + 'px'; });
+    tc.style.setProperty('--op', L.opacity);
+    tc.classList.toggle('fixed', L.mode === 'fixed');
+  }
+  dragStart(e, el, key) {
+    const t = e.changedTouches ? e.changedTouches[0] : e; const tid = t.identifier ?? 'm';
+    const mv = (ev) => { const l = ev.changedTouches || [ev]; for (const q of l) if ((q.identifier ?? 'm') === tid) { ev.preventDefault();
+      if (key === 'stick') { this.L.sx = Math.max(40, Math.min(innerWidth * 0.6, q.clientX)); this.L.sy = Math.max(40, Math.min(innerHeight - 40, innerHeight - q.clientY)); }
+      else { this.L.pos[key] = { r: Math.max(30, Math.min(innerWidth - 30, innerWidth - q.clientX)), b: Math.max(30, Math.min(innerHeight - 30, innerHeight - q.clientY)) }; }
+      this.applyLayout(); } };
+    const up = () => { removeEventListener('touchmove', mv); removeEventListener('mousemove', mv); removeEventListener('touchend', up); removeEventListener('mouseup', up); this.saveLayout(); };
+    addEventListener('touchmove', mv, { passive: false }); addEventListener('mousemove', mv); addEventListener('touchend', up); addEventListener('mouseup', up);
+  }
+  controls(back) {
+    const L = this.L; const el = h('div', 'screen cmds ctrls');
+    el.innerHTML = `<div class="cbox"><div class="ch">CONTROLS 操作设置</div>
+      <label class="sl">Joystick size <input type="range" id="c-stick" min="90" max="220" value="${L.stick}"><span id="v-stick"></span></label>
+      <label class="sl">Button size <input type="range" id="c-btn" min="52" max="120" value="${L.btn}"><span id="v-btn"></span></label>
+      <label class="sl">Opacity <input type="range" id="c-op" min="30" max="100" value="${Math.round(L.opacity * 100)}"><span id="v-op"></span></label>
+      <div class="sl">Joystick <button class="btn small" id="c-mode"></button><small>Floating: appears where your thumb lands · Fixed: stays where you place it</small></div>
+      <div class="row"><button class="btn gold" id="c-edit">MOVE CONTROLS ✥</button><button class="btn" id="c-reset">RESET</button><button class="btn" id="c-back">BACK</button></div></div>`;
+    this.root.appendChild(el);
+    const upd = () => { el.querySelector('#v-stick').textContent = L.stick + 'px'; el.querySelector('#v-btn').textContent = L.btn + 'px'; el.querySelector('#v-op').textContent = Math.round(L.opacity * 100) + '%'; el.querySelector('#c-mode').textContent = L.mode === 'fixed' ? 'FIXED' : 'FLOATING'; this.applyLayout(); this.saveLayout(); };
+    el.querySelector('#c-stick').oninput = (e) => { L.stick = +e.target.value; upd(); };
+    el.querySelector('#c-btn').oninput = (e) => { const ns = +e.target.value, k = ns / L.btn; for (const b in L.pos) { L.pos[b].r *= k; L.pos[b].b *= k; } L.btn = ns; upd(); };
+    el.querySelector('#c-op').oninput = (e) => { L.opacity = e.target.value / 100; upd(); };
+    el.querySelector('#c-mode').onclick = () => { L.mode = L.mode === 'fixed' ? 'float' : 'fixed'; upd(); };
+    el.querySelector('#c-reset').onclick = () => { try { localStorage.removeItem('if_ctrl'); } catch (e) { } this.loadLayout(); el.remove(); this.controls(back); };
+    el.querySelector('#c-back').onclick = () => { el.remove(); back && back(); };
+    el.querySelector('#c-edit').onclick = () => { el.remove(); this.editLayout(() => this.controls(back)); };
+    upd();
+  }
+  editLayout(done) {
+    this.editing = true; const was = $('#touch').classList.contains('show'); $('#touch').classList.add('show', 'editing');
+    const bar = h('div', 'editbar'); bar.innerHTML = `<span>Drag the joystick and buttons to where you like</span><button class="btn gold" id="e-done">DONE</button>`;
+    document.body.appendChild(bar);
+    bar.querySelector('#e-done').onclick = () => { this.editing = false; bar.remove(); $('#touch').classList.remove('editing'); if (!was) $('#touch').classList.remove('show'); this.saveLayout(); done && done(); };
   }
   setTouch(on) { $('#touch').classList.toggle('show', on && ('ontouchstart' in window || navigator.maxTouchPoints > 0)); }
   readTouch(pad) {
@@ -221,6 +293,7 @@ const QUOTES = {
   soul: '万魂归幡，汝亦不例外。Every soul returns to my banner — yours too.',
   axe: '风起之处，斧光所至。Where the wind rises, my axes follow.',
   monk: '阿弥陀佛，施主承让了。Amitabha — thank you for the lesson, friend.',
+  mage: '雷霆所指，万邪辟易。Where my thunder points, all evil scatters.',
   lord: '天裂之处，便是尔等归途。Where the heavens split, your road to hell begins.',
   demon: '血海无涯，众生皆为吾食。The sea of blood is endless — and you are its tide.',
 };

@@ -11,6 +11,9 @@ Characters (Higgsfield art → Tripo rigged GLB):
 - **明觉 Ming Jue**: Vajra Palm & Mantra (golden temple bell)
 - **血煞 Xue Sha**: Demon Lord — blood waves & halberd slashes
 - **夜煌 Ye Huang**: Demon Emperor — claws, royal demon beam, sky-splitting slash
+- **紫霄 Zi Xiao**: Violet Thunder Fairy — staff & lightning
+
+Touch controls can be resized, faded and dragged anywhere: ⚙ CONTROLS on the select screen or in the pause menu.
 
 ## Controls
 Touch: joystick (left) · P / K / SP / F buttons (right) · tap the SUPER gauge or the ULTRA orb.
