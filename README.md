@@ -7,6 +7,7 @@ Characters (Higgsfield art → Tripo rigged GLB):
 - **霜璃 Shuang Li**: Ice Spear
 - **岳擎 Yue Qing**: Earth Gauntlets
 - **魂老 Hun Lao**: Soul Banner 魂
+- **凌风 Ling Feng**: Gale Twin Axes (wind)
 
 ## Controls
 Touch: joystick (left) · P / K / SP / F buttons (right) · tap the SUPER gauge or the ULTRA orb.

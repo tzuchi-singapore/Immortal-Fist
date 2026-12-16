@@ -30,6 +30,27 @@ export function installSkills(Game, E) {
     return g;
   };
 
+  const windTex = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 256; const x = c.getContext('2d');
+    for (let i = 0; i < 70; i++) { const y = Math.random() * 256, w = 40 + Math.random() * 160, a = 0.2 + Math.random() * 0.8; const gr = x.createLinearGradient(0, 0, 256, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, `rgba(255,255,255,${a})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.save(); x.translate(Math.random() * 256, y); x.rotate(-0.25); x.fillRect(-w / 2, -1.5, w, 2 + Math.random() * 3); x.restore(); }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
+  P.tornado = function (F, dx = 0, scale = 1, life = 0.7, rise = false, col = 0x9affd8) {
+    const grp = new THREE.Group();
+    for (let i = 0; i < 3; i++) {
+      const geo = new THREE.CylinderGeometry(0.55 + i * 0.18, 0.18 + i * 0.08, 2.2, 24, 1, true);
+      const tex = windTex.clone(); tex.needsUpdate = true; tex.repeat.set(2, 1);
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, color: i === 1 ? 0xffffff : col, transparent: true, opacity: 0.75 - i * 0.18, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      m.position.y = 1.1; m.userData.sp = 9 + i * 4; grp.add(m);
+    }
+    const x0 = F.x + F.dir * dx; grp.position.set(x0, 0, 0.1); grp.scale.setScalar(scale);
+    meshFx(fx, grp, life, (g, k, dt) => {
+      g.position.x = (dx ? x0 : F.x); if (rise) g.position.y = F.y * 0.8;
+      g.children.forEach(m => { m.rotation.y += m.userData.sp * dt; m.material.map.offset.y -= dt * 1.6; m.material.opacity = (0.75) * (k < 0.15 ? k / 0.15 : 1 - Math.max(0, k - 0.6) / 0.4); });
+      g.scale.set(scale * (0.7 + k * 0.5), scale * (0.6 + Math.min(1, k * 4) * 0.5), scale * (0.7 + k * 0.5));
+    });
+    for (let i = 0; i < 14; i++) { const a = Math.random() * 6.28; fx.streak.add({ x: x0 + Math.cos(a) * 0.6 * scale, y: Math.random() * 2 * scale, z: 0.2 + Math.sin(a) * 0.4, vx: -Math.sin(a) * 6, vy: 3, vz: 0, ay: 0, drag: 0.9, t: 0, life: 0.4, s: 0.35, c: [0.6, 1, 0.85], a: 0.9, r: -1.2, vr: 0 }); }
+    fx.smoke(V(x0, 0.1, 0), 0xd8fff0, 5, 0.9, 0.6, 0.4, 0.35, 0.5);
+  };
+
   // ================= projectiles =================
   P.makeProj = function (F, kind, o) {
     const g = this, dir = F.dir;
@@ -97,6 +118,27 @@ export function installSkills(Game, E) {
         base.render = (p) => { grp.position.set(p.x, p.y, 0.25); sp.rotation.y += 0.2;
           if (p.y <= 0.2 && !p.landed) { p.landed = true; p.vy = 0; p.hitsLeft = 0; fx.burst(V(p.x, 0.1, 0.3), 0xbfefff, 10, 3, 0.18, 0.45); fx.ring(V(p.x, 0.04, 0.1), 0x8fe3ff, 0.2, 1.3, 0.3, true); g.iceSpike(p.owner, p.x, 0, 0.6, 'v'); sfx('ice'); }
           if (p.landed) { grp.visible = false; } };
+        break;
+      }
+      case 'windX': {
+        const mk = (rot) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: TEX.crescent, color: 0x9affd8, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); q.scale.set(1.5, 0.75, 1); q.rotation.z = rot; return q; };
+        const grp = add(new THREE.Group()); grp.add(mk(0.7)); grp.add(mk(-0.7)); const core = glowSprite(TEX.glow, 0x7affc8, 1.4, true, 0.7); grp.add(core);
+        Object.assign(base, { w: 0.45, h: 0.55, fx: 'slashBig', col: 0x7affc8, life: 120 });
+        base.render = (p) => { grp.position.set(p.x, p.y, 0.3); grp.scale.set(p.dirX * Math.min(1, p.t / 5), Math.min(1, p.t / 5), 1); grp.children[0].rotation.z = 0.7 + Math.sin(p.t * 0.6) * 0.1; grp.children[1].rotation.z = -0.7 - Math.sin(p.t * 0.6) * 0.1;
+          if (p.t % 2 === 0) fx.streak.add({ x: p.x - p.dirX * 0.3, y: p.y + rnd(-0.4, 0.4), z: 0.3, vx: -p.dirX * 4, vy: 0, vz: 0, ay: 0, drag: 0.9, t: 0, life: 0.25, s: 0.4, c: [0.6, 1, 0.85], a: 0.9, r: p.dirX > 0 ? Math.PI : 0, vr: 0 }); };
+        base.onHit = (p) => { fx.burst(V(p.x, p.y, 0.3), 0x7affc8, 16, 4, 0.22, 0.45, { g: 0 }); };
+        break;
+      }
+      case 'boomerang': {
+        const grp = add(new THREE.Group());
+        const blade = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.42, 20, 1, 0, Math.PI * 1.2), new THREE.MeshBasicMaterial({ color: 0x9affd8, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); grp.add(blade);
+        const handle = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.6, 0.04), new THREE.MeshBasicMaterial({ color: 0xe8fff6 })); grp.add(handle);
+        grp.add(glowSprite(TEX.glow, 0x7affc8, 1.3, true, 0.6));
+        Object.assign(base, { w: 0.4, h: 0.4, fx: 'slash', col: 0x7affc8, life: 80, multi: 18, clash: true, push: 0.6 });
+        base.hitsLeft = 2; base.x0 = o.x;
+        base.step = (p) => { if (p.t === 26) p.vx = -9; if (p.t > 26) { const back = F.x - p.x; if (Math.abs(back) < 0.5 && p.t > 34) p.t = p.life + 1; } };
+        base.render = (p) => { grp.position.set(p.x, p.y + Math.sin(p.t * 0.15) * 0.1, 0.3); grp.rotation.z -= 0.45 * p.dirX;
+          if (p.t % 2 === 0) fx.add.add({ x: p.x, y: p.y, z: 0.3, vx: 0, vy: 0, vz: 0, ay: 0, t: 0, life: 0.3, s: 0.3, c: [0.5, 1, 0.8], a: 0.7, r: 0 }); };
         break;
       }
       case 'zone': { // stationary hazard (pillars, hands) — visuals drawn by caller
@@ -286,6 +328,7 @@ export function installSkills(Game, E) {
   const dmgTick = (g, A, D, d) => { const dd = Math.round(d * (A.ultraMul || 1)); D.hp = Math.max(g.opts.mode === 'training' ? 1 : 0, D.hp - dd); D.combo++; D.flashT = 2; g.ui.combo(A, D.combo, D); A.sp = Math.min(1000, A.sp + 4); };
   const cam = (g, pos, look, fov = 30, speed = 5) => { g.camOverride = { pos, look, fov, speed }; };
   const W = (F, name) => F.def.poses[name] || F.def.stance;
+  const leftifyCine = (A) => { const p = W(A, 'hStrike'), o = Object.assign({}, A.def.stance, p); for (const k of ['p', 'r', 'y', 't', 'e', 'w']) { o['la' + k] = p['ra' + k] ?? 0; o['ra' + k] = A.def.stance['ra' + k] ?? 0; } o.aiml = 1; o.laimx = -(p.aimx || 0); o.laimy = p.aimy || 0; o.laimz = p.aimz || 0; return o; };
 
   const CINE = {
     // ---------- Lin Yuan: Ten Thousand Swords Return ----------
@@ -377,6 +420,26 @@ export function installSkills(Game, E) {
       if (t === 60) { const rune = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: TEX.rune, color: 0xd6a8ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); rune.position.set(D.x, D.y + 1.1, 0.6); meshFx(fx, rune, 1.4, (m, k) => { m.scale.setScalar(2.4 + k); m.material.opacity = k < 0.2 ? k * 5 : 1 - (k - 0.2) / 0.8; }); sfx('super'); }
       if (t === 112) { g.flash(0xd6a8ff, 0.6); g.shake(0.45); fx.hit(V(D.x, D.y + 0.9, 0.4), 0xb86bff, 2.6); fx.burst(V(D.x, D.y + 0.9, 0.4), 0x5affc8, 40, 6, 0.3, 0.8, { g: 0 }); fx.inkSplash(V(D.x, D.y + 1, 0.4), 0x150520, 5); dmgTick(g, A, D, 160); sfx('ko'); }
       if (t === 130) { D.state = 'airhit'; D.vy = 7; D.pushV = A.dir * 5; A.wsT = 1; return true; }
+    },
+    // ---------- Ling Feng: Heavenly Tempest ----------
+    ultraAxe(g, A, D, t, s) {
+      if (t === 1) { g.cineDark = true; s.cx = D.x; s.tw = 0; }
+      const cx = s.cx;
+      if (t === 2 || t === 40 || t === 80) g.tornado({ x: cx, y: 0, dir: 1 }, 0, 2.2, 0.75, false);
+      D.x = cx; D.y += ((t < 110 ? 2.4 : 0) - D.y) * (t < 110 ? 0.06 : 0.3); D.heldPose = t % 12 < 6 ? BASE.airHurt : BASE.hurtHigh;
+      cam(g, V(cx + Math.sin(t * 0.03) * 1.5, 1.8 + Math.min(1.2, t * 0.012), 7.5), V(cx, 1.6 + Math.min(0.8, t * 0.01), 0), 38, 3);
+      if (t >= 20 && t < 104 && t % 6 === 0) {
+        const i = (t - 20) / 6 | 0, a = i * 1.3; const r = 1.0;
+        A.x = cx + Math.cos(a) * r; A.y = Math.max(0, D.y + Math.sin(a * 0.7) * 0.6); A.dir = A.x < cx ? 1 : -1;
+        A.cinePose = O(i % 2 ? leftifyCine(A) : W(A, 'hStrike'), { ground: 0, hry: i % 3 });
+        fx.slash(V(cx, D.y + 1.0, 0.35), rnd(-1.4, 1.4), i % 2 ? 0x7affc8 : 0xe8fff6, 2.2, 1, 0.2, 1.0);
+        fx.sparks(V(cx, D.y + 1.0, 0.35), 0xbfffe8, 8, 7); sfx('slash'); dmgTick(g, A, D, 15); if (i % 2 === 0) g.afterImage(A, 1, 0x3aa87a);
+      }
+      if (t === 108) { A.x = cx; A.y = D.y + 1.6; A.cinePose = O(W(A, 'vWind'), { ground: 0, lap: 2.85, lae: 1.2, aiml: 1, laimx: 0, laimy: 0.7, laimz: -0.8 }); fx.glow(V(cx, A.y + 1.5, 0.3), 0x9affd8, 0.5, 4, 0.5); sfx('super'); }
+      if (t === 116) { A.cinePose = O(W(A, 'vStrike'), { ground: 0, lap: 1.15, lae: 0.15, aiml: 1, laimx: 0, laimy: -0.55, laimz: 1 }); }
+      if (t > 116 && t < 124) { A.y = Math.max(0, A.y - 0.35); }
+      if (t === 122) { D.y = 0; g.flash(0xbfffe8, 0.55); g.shake(0.45); fx.ring(V(cx, 0.05, 0), 0x7affc8, 0.5, 9, 0.7, true); g.tornado({ x: cx, y: 0, dir: 1 }, 0, 1.6, 0.6); fx.hit(V(cx, 0.8, 0.4), 0x7affc8, 1.8); dmgTick(g, A, D, 150); sfx('hitBig'); sfx('ko'); }
+      if (t === 150) { D.state = 'airhit'; D.vy = 6; D.pushV = -D.dir * 4; A.y = 0; return true; }
     },
     // ---------- Yue Qing command throw ----------
     throwEarth(g, A, D, t, s) {

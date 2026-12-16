@@ -49,20 +49,34 @@ function kickPoses(st) {
 function fistPoses(st) {
   return {
     jabWind: O(st, { cy: -0.2, lap: 1.1, lay: 0.3, lae: 2.3, law: 0.2 }),
-    jab: O(st, { hry: -0.25, cy: 0.15, cx: 0.2, nx: -0.05, lap: 1.55, lay: 0.15, lae: 0.08, law: 0, llp: 0.5, llk: 0.6, hz: 0.03 }),
+    jab: O(st, { lst: 0.4, hry: -0.25, cy: 0.15, cx: 0.2, nx: -0.05, lap: 1.55, lay: 0.15, lae: 0.08, law: 0, llp: 0.5, llk: 0.6, hz: 0.03 }),
     crossWind: O(st, { hry: -0.75, cy: -0.5, rap: 1.0, rar: 0.4, rae: 2.4, raw: 0.2 }),
-    cross: O(st, { hry: -0.05, cy: 0.3, cx: 0.3, nx: -0.1, rap: 1.6, rar: 0.05, ray: 0.25, rae: 0.06, raw: 0, lap: 1.1, lay: 0.6, lae: 2.3, llp: 0.75, llk: 0.8, rlp: -0.55, rlk: 0.2, hz: 0.05 }),
+    cross: O(st, { rst: 0.4, hry: -0.05, cy: 0.3, cx: 0.3, nx: -0.1, rap: 1.6, rar: 0.05, ray: 0.25, rae: 0.06, raw: 0, lap: 1.1, lay: 0.6, lae: 2.3, llp: 0.75, llk: 0.8, rlp: -0.55, rlk: 0.2, hz: 0.05 }),
     hookWind: O(st, { hry: -0.9, cy: -0.6, lap: 1.3, lar: 0.9, lae: 1.6 }),
-    hook: O(st, { hry: 0.0, cy: 0.35, cx: 0.3, lap: 1.55, lar: 0.4, lay: 1.0, lae: 1.3, rap: 1.0, ray: 0.4, rae: 2.2 }),
+    hook: O(st, { lst: 0.3, hry: 0.0, cy: 0.35, cx: 0.3, lap: 1.55, lar: 0.4, lay: 1.0, lae: 1.3, rap: 1.0, ray: 0.4, rae: 2.2 }),
     hammerWind: O(st, { cx: -0.25, nx: 0.1, rap: 2.9, rae: 1.6, lap: 2.7, lae: 1.6 }),
-    hammer: O(st, { cx: 0.6, nx: -0.3, hy: -0.06, rap: 1.2, rae: 0.3, lap: 1.1, lae: 0.4, llp: 0.9, llk: 1.3, rlp: -0.4, rlk: 0.8 }),
+    hammer: O(st, { rst: 0.3, lst: 0.3, cx: 0.6, nx: -0.3, hy: -0.06, rap: 1.2, rae: 0.3, lap: 1.1, lae: 0.4, llp: 0.9, llk: 1.3, rlp: -0.4, rlk: 0.8 }),
     upperWind: O(st, { hry: -0.5, cx: 0.55, hy: -0.08, nx: -0.3, rap: -0.2, rar: 0.3, rae: 1.9, llp: 1.0, llk: 1.7, rlp: 0.2, rlk: 1.6 }),
-    upper: O(st, { hry: 0.2, cx: -0.4, nx: 0.4, rap: 2.9, rar: 0.15, ray: 0.2, rae: 0.5, lap: 0.8, lae: 2.2, llp: 0.25, llk: 0.15, rlp: -0.2, rlk: 0.2 }),
-    cJab: O(BASE.crouch, { lap: 1.5, lae: 0.1 }),
-    airPunch: O(st, { ground: 0, cx: 0.4, rap: 1.0, rae: 0.1, lap: 1.2, lae: 2.0, llp: 1.0, llk: 1.8, rlp: 0.6, rlk: 1.9 }),
-    palm: O(st, { hry: -0.1, cy: 0.25, cx: 0.25, rap: 1.5, rae: 0.1, raw: 1.1, lap: 1.5, lar: -0.1, lae: 0.2, law: 1.1, llp: 0.7, llk: 0.9, rlp: -0.5, rlk: 0.3 }),
+    upper: O(st, { rst: 0.35, hry: 0.2, cx: -0.4, nx: 0.4, rap: 2.9, rar: 0.15, ray: 0.2, rae: 0.5, lap: 0.8, lae: 2.2, llp: 0.25, llk: 0.15, rlp: -0.2, rlk: 0.2 }),
+    cJab: O(BASE.crouch, { lst: 0.4, lap: 1.5, lae: 0.1 }),
+    airPunch: O(st, { rst: 0.35, ground: 0, cx: 0.4, rap: 1.0, rae: 0.1, lap: 1.2, lae: 2.0, llp: 1.0, llk: 1.8, rlp: 0.6, rlk: 1.9 }),
+    palm: O(st, { rst: 0.35, lst: 0.35, hry: -0.1, cy: 0.25, cx: 0.25, rap: 1.5, rae: 0.1, raw: 1.1, lap: 1.5, lar: -0.1, lae: 0.2, law: 1.1, llp: 0.7, llk: 0.9, rlp: -0.5, rlk: 0.3 }),
   };
 }
+
+
+// mirror right-arm weapon pose onto the left arm (for dual wielders)
+const ARM = ['p', 'r', 'y', 't', 'e', 'w'];
+function leftify(p, keepRight) {
+  const o = Object.assign({}, p);
+  for (const k of ARM) { o['la' + k] = p['ra' + k] ?? 0; if (keepRight) o['ra' + k] = keepRight['ra' + k] ?? 0; else o['ra' + k] = p['la' + k] ?? 0; }
+  o.lwy = p.rwy ?? 0; o.aiml = p.aim ?? 0; o.laimx = -(p.aimx ?? 0); o.laimy = p.aimy ?? 0; o.laimz = p.aimz ?? 0;
+  if (keepRight) { o.aim = keepRight.aim; o.aimx = keepRight.aimx; o.aimy = keepRight.aimy; o.aimz = keepRight.aimz; }
+  o.cy = -(p.cy ?? 0) * 0.8; o.hry = (p.hry ?? 0) * 0.3;
+  return o;
+}
+// both arms do the same weapon motion
+function both(p) { const o = Object.assign({}, p); for (const k of ARM) o['la' + k] = p['ra' + k] ?? 0; o.aiml = p.aim ?? 0; o.laimx = -(p.aimx ?? 0); o.laimy = p.aimy ?? 0; o.laimz = p.aimz ?? 0; o.cy = 0; return o; }
 
 // ---------- move factory ----------
 // hit: {f,e,x:[a,b],y:[a,b],dmg,stun,bstun,push,launch,kd,low,ovh,hs,col,fx,juggle,multi}
@@ -233,7 +247,7 @@ export const ROSTER = [];
   const dust = (g, x, n = 8) => { g.fx.smoke(V(x, 0.15, 0), 0xc8a47a, n, 1.1, 0.9, 0.5, 0.55); g.fx.rocksBurst(V(x, 0.1, 0), n, 4); };
   ROSTER.push({
     id: 'earth', name: 'YUE QING', cn: '岳擎', title: '撼岳拳宗', sub: 'Mountain Fist Elder', model: 'models/earth.glb', portrait: 'assets/portrait_earth.jpg',
-    height: 1.68, color: 0xffc070, trail: 0xffb04a, trail2: 0xff6a1a, hp: 1100, walk: 2.0, fist: true, aura: 0xffb04a,
+    height: 1.68, stretch: 0.18, color: 0xffc070, trail: 0xffb04a, trail2: 0xff6a1a, hp: 1100, walk: 2.0, fist: true, aura: 0xffb04a,
     stance: st, poses: { ...F_, ...K },
     moves: {
       P1: mv({ anim: atk(F_.jabWind, F_.jab, F_.jab, st, [2, 5, 8, 15, 17]), len: 17, cancel: [6, 14], chain: 'P2', fistTrail: 'L', trail: [3, 8], snap: 2.8,
@@ -346,6 +360,78 @@ export const ROSTER = [];
         ev: [[6, (g, F) => g.banner(F, true)], [20, (g, F) => g.soulChain(F)]],
         hits: [{ f: 22, e: 34, x: [0.2, 4.2], y: [0, 2.2], grab: true, air: true }],
         cinema: 'ultraSoul' }),
+    },
+  });
+}
+
+
+// ---------------- 5. 凌风 Ling Feng — Gale Twin Axes ----------------
+{
+  const st = O(BASE.idle, { rap: 0.75, rar: 0.35, ray: 0.1, rae: 1.5, raw: 0.2, aim: 0.9, aimx: 0.1, aimy: 0.75, aimz: 1, lap: 0.85, lar: 0.3, lay: 0.2, lae: 1.55, law: 0.2, aiml: 0.9, laimx: -0.1, laimy: 0.75, laimz: 1 });
+  const W = weaponPoses(st), K = kickPoses(st);
+  const WIND = 0x7affc8, WIND2 = 0x2ad89a;
+  const L = (p) => leftify(p, st);
+  const spinPose = (a) => O(st, { hry: a, cx: 0.15, rap: 1.5, rar: 1.25, rae: 0.25, lap: 1.5, lar: 1.25, lae: 0.25, aim: 1, aimx: -1, aimy: 0.1, aimz: 0.2, aiml: 1, laimx: 1, laimy: 0.1, laimz: 0.2, llk: 0.6, rlk: 0.6 });
+  const gust = (g, p, n = 10) => { g.fx.burst(p, WIND, n, 3.5, 0.2, 0.45, { g: 0 }); g.fx.sparks(p, 0xd8fff0, n / 2, 7); };
+  const spinAnim = (a, b, turns, end, stp) => { const k = [[0, a]]; for (let i = 1; i <= turns * 4; i++) k.push([b[0] + (b[1] - b[0]) * i / (turns * 4), spinPose(i * Math.PI / 2)]); k.push([end, stp]); return k; };
+  ROSTER.push({
+    id: 'axe', name: 'LING FENG', cn: '凌风', title: '疾风斧侠', sub: 'Gale Twin-Axe Hero', model: 'models/axe.glb', portrait: 'assets/portrait_axe.jpg',
+    height: 1.6, dual: true, color: 0x9affd8, trail: WIND, trail2: WIND2, hp: 980, walk: 2.6, weapon: true, aura: WIND,
+    stance: st, poses: { ...W, ...K },
+    moves: {
+      P1: mv({ anim: atk(W.hWind, W.hStrike, W.hFollow, st, [3, 6, 10, 17, 19]), len: 19, trail: [4, 10], cancel: [7, 15], chain: 'P2',
+        hits: [{ f: 6, e: 8, x: [0.2, 1.35], y: [0.5, 1.4], dmg: 38, stun: 15, bstun: 10, push: 1.4, hs: 6, col: WIND, fx: 'slash', ang: -0.2 }] }),
+      P2: mv({ anim: atk(L(W.hWind), L(W.hStrike), L(W.hFollow), st, [3, 6, 10, 18, 20]), len: 20, trailL: [4, 11], cancel: [7, 16], chain: 'P3', vx: [[4, 2], [9, 0]],
+        hits: [{ f: 6, e: 8, x: [0.2, 1.35], y: [0.5, 1.4], dmg: 42, stun: 16, bstun: 11, push: 1.5, hs: 6, col: WIND, fx: 'slash', ang: 0.25 }] }),
+      P3: mv({ anim: atk(both(W.vWind), both(W.vStrike), both(W.vFollow), st, [6, 11, 15, 30, 33]), len: 33, trail: [8, 16], trailL: [8, 16], cancel: [12, 26], vx: [[8, 3], [13, 0]],
+        hits: [{ f: 11, e: 13, x: [0.2, 1.5], y: [0.0, 1.8], dmg: 72, stun: 24, bstun: 14, push: 2.6, kd: true, launch: 5, hs: 10, col: WIND, fx: 'slashBig', ang: -1.3, shake: 0.14 }],
+        ev: [[11, (g, F) => { gust(g, fwdPos(g, F, 1.0, 0.3), 14); g.fx.ring(fwdPos(g, F, 1.0, 0.05, 0), WIND, 0.3, 2.6, 0.35, true); }]] }),
+      K1: mv({ anim: atk(K.fkChamber, K.fkStrike, K.fkStrike, st, [2, 5, 9, 15, 17]), len: 17, cancel: [6, 13], chain: 'K2', snap: 2.6,
+        hits: [{ f: 5, e: 7, x: [0.2, 1.1], y: [0.4, 1.0], dmg: 33, stun: 14, bstun: 10, push: 1.3, hs: 6, col: 0xffffff, fx: 'blunt' }] }),
+      K2: mv({ anim: atk(K.rkChamber, K.rkStrike, K.rkStrike, st, [3, 7, 11, 20, 22]), len: 22, cancel: [8, 18], chain: 'K3', snap: 2.4,
+        hits: [{ f: 7, e: 9, x: [0.2, 1.25], y: [0.6, 1.3], dmg: 46, stun: 17, bstun: 11, push: 1.7, hs: 7, col: 0xffffff, fx: 'blunt' }] }),
+      K3: mv({ anim: atk(K.rkChamber, K.hkStrike, K.hkStrike, st, [4, 10, 14, 26, 28]), len: 28, cancel: [11, 22], snap: 2.4,
+        hits: [{ f: 10, e: 12, x: [0.2, 1.3], y: [0.8, 1.8], dmg: 60, stun: 22, bstun: 13, push: 2.2, launch: 7, juggle: 2, hs: 9, col: 0xffffff, fx: 'blunt' }],
+        ev: [[10, (g, F) => gust(g, fwdPos(g, F, 0.9, 1.3), 8)]] }),
+      cP: mv({ anim: atk(W.cWind, W.cStrike, W.cStrike, BASE.crouch, [2, 5, 9, 15, 17]), len: 17, crouch: true, cancel: [6, 14], chain: 'cP', trail: [3, 9],
+        hits: [{ f: 5, e: 7, x: [0.2, 1.3], y: [0.1, 1.0], dmg: 34, stun: 14, bstun: 10, push: 1.3, hs: 6, col: WIND, fx: 'slash', ang: 0.1 }] }),
+      cK: mv({ anim: atk(K.sweepWind, K.sweep, K.sweep, BASE.crouch, [3, 8, 14, 26, 28]), len: 28, crouch: true, cancel: [9, 20],
+        hits: [{ f: 8, e: 11, x: [0.2, 1.4], y: [0, 0.45], dmg: 58, stun: 20, bstun: 12, push: 1.5, low: true, kd: true, hs: 8, col: 0xffffff, fx: 'blunt' }] }),
+      jP: mv({ air: true, anim: [[0, both(W.aWind)], [3, both(W.aWind)], [6, both(W.aStrike)], [20, both(W.aStrike)]], len: 20, trail: [3, 10], trailL: [3, 10],
+        hits: [{ f: 6, e: 10, x: [0.0, 1.3], y: [-0.4, 1.1], dmg: 56, stun: 18, bstun: 12, push: 1.2, ovh: true, hs: 7, col: WIND, fx: 'slash', ang: -1.0 }] }),
+      jK: mv({ air: true, anim: [[0, K.jkStrike], [20, K.jkStrike]], len: 20, snap: 3,
+        hits: [{ f: 4, e: 12, x: [0.0, 1.1], y: [-0.3, 0.7], dmg: 48, stun: 17, bstun: 11, push: 1.2, ovh: true, hs: 7, col: 0xffffff, fx: 'blunt' }] }),
+      SP: mv({ type: 'special', cn: '风刃', name: 'Wind Blade', len: 38, trail: [8, 16], trailL: [8, 16], cancel: [14, 28],
+        anim: [[0, both(W.hWind)], [9, both(W.hWind)], [13, both(W.hStrike)], [18, both(W.hFollow)], [30, st], [38, st]],
+        ev: [[13, (g, F) => { gust(g, F.tip(), 10); g.spawnProj(F, 'windX', { x: F.x + F.dir * 0.9, y: 1.0, vx: 8, dmg: 68, stun: 20 }); g.sfx('whoosh'); }]] }),
+      SPF: mv({ type: 'special', cn: '旋风斩', name: 'Whirlwind Cleave', len: 50, trail: [6, 38], trailL: [6, 38], cancel: [36, 44],
+        anim: spinAnim(st, [6, 36], 3, 50, st), vx: [[6, 4.5], [36, 0]],
+        hits: [8, 16, 24, 32].map((f, i) => ({ f, e: f + 3, x: [-0.6, 1.2], y: [0.1, 1.6], dmg: i === 3 ? 40 : 22, stun: 24, bstun: 10, push: i === 3 ? 2.4 : 0.2, launch: i === 3 ? 5 : 0, kd: i === 3, hs: 5, col: WIND, fx: 'slash', ang: i * 0.8, id: i + 1, chip: 4 })),
+        ev: [[6, (g, F) => { g.tornado(F, 0.6, 1.1, 0.4); g.sfx('dash'); }]] }),
+      SPD: mv({ type: 'special', cn: '升龙卷', name: 'Rising Gale', len: 48, inv: [1, 8], trail: [5, 24], trailL: [5, 24], cancel: [10, 13],
+        anim: [[0, both(W.rWind)], [4, both(W.rWind)], [8, both(W.rStrike)], [12, O(both(W.rStrike), { ground: 0, hry: 3.14 })], [18, O(both(W.rStrike), { ground: 0, hry: 6.28 })], [26, O(both(W.rStrike), { ground: 0, hry: 9.42 })], [36, BASE.jumpTuck], [48, st]],
+        jump: { f: 7, vy: 11, vx: 1.0 }, airUntilLand: true,
+        hits: [{ f: 6, e: 9, x: [0.1, 1.2], y: [0.2, 1.8], dmg: 55, stun: 24, launch: 9, juggle: 2, hs: 8, col: WIND, fx: 'slash', ang: 1.4, id: 1 },
+          { f: 12, e: 20, x: [-0.3, 1.1], y: [0.3, 2.4], dmg: 50, stun: 30, launch: 11, kd: true, hs: 8, col: WIND, fx: 'slashBig', ang: 1.5, id: 2, air: true }],
+        ev: [[7, (g, F) => { g.tornado(F, 0.0, 1.0, 0.7, true); g.sfx('rise'); }]] }),
+      SPB: mv({ type: 'special', cn: '回旋斧', name: 'Boomerang Gale Axe', len: 40, cancel: [16, 30],
+        anim: [[0, O(W.vWind, { aim: 1, aimx: 0, aimy: 0.8, aimz: -0.6 })], [9, W.vWind], [13, O(W.tStrike, { aim: 1, aimx: 0, aimy: 0, aimz: 1 })], [30, W.tStrike], [40, st]],
+        ev: [[13, (g, F) => { g.spawnProj(F, 'boomerang', { x: F.x + F.dir * 0.7, y: 1.05, vx: 9, dmg: 40, stun: 20 }); g.sfx('whoosh'); }]] }),
+      SPA: mv({ type: 'special', air: true, cn: '风落斩', name: 'Falling Gale Chop', len: 40, trail: [3, 40], trailL: [3, 40], dive: { vx: 6, vy: -12, f: 6 },
+        anim: [[0, both(W.aWind)], [6, O(both(W.aStrike), { aimx: 0, aimy: -1, aimz: 0.6, laimx: 0, laimy: -1, laimz: 0.6 })], [40, both(W.aStrike)]],
+        hits: [{ f: 6, e: 40, x: [-0.1, 1.0], y: [-0.5, 0.8], dmg: 70, stun: 22, bstun: 14, push: 1.5, ovh: true, hs: 9, col: WIND, fx: 'slash', ang: -1.2 }],
+        land: (g, F) => { g.fx.ring(V(F.x, 0.05, 0), WIND, 0.3, 3, 0.4, true); g.tornado(F, 0, 0.6, 0.35); g.shake(0.1); } }),
+      SUPER: mv({ type: 'super', cn: '狂风百斩', name: 'Raging Gale Hundred Cuts', len: 100, inv: [0, 12], trail: [8, 80], trailL: [8, 80],
+        anim: (() => { const a = [[0, W.tWind], [8, W.tWind]]; for (let i = 0; i < 10; i++) { a.push([10 + i * 5, i % 2 ? L(W.hStrike) : W.hStrike], [12 + i * 5, i % 2 ? L(W.hWind) : W.hWind]); } a.push([62, both(W.rWind)], [68, both(W.rStrike)], [84, both(W.rStrike)], [100, st]); return a; })(),
+        vx: [[8, 12], [12, 0.8], [60, 0]],
+        hits: [...Array(10)].map((_, i) => ({ f: 11 + i * 5, e: 12 + i * 5, x: [-0.3, 1.5], y: [0, 2.4], dmg: 18, stun: 34, launch: 0, push: 0.1, hs: 4, col: WIND, fx: 'slash', ang: (i % 2 ? 0.6 : -0.6), id: 60 + i, air: true, chip: 3 }))
+          .concat([{ f: 68, e: 71, x: [-0.3, 1.6], y: [0, 3], dmg: 120, stun: 40, launch: 13, kd: true, hs: 16, col: WIND, fx: 'slashBig', ang: 1.5, id: 80, air: true, shake: 0.25, chip: 14 }]),
+        ev: [[10, (g, F) => g.tornado(F, 0.6, 1.6, 0.9)], [68, (g, F) => { g.tornado(F, 0.9, 2.2, 0.8, true); g.flash(0xbfffe8, 0.3); }]] }),
+      ULTRA: mv({ type: 'ultra', cn: '天罡风暴', name: 'Heavenly Tempest', len: 54, inv: [0, 24],
+        anim: [[0, both(W.vWind)], [12, both(W.vWind)], [16, both(W.hStrike)], [54, st]],
+        ev: [[16, (g, F) => { g.tornado(F, 1.8, 1.4, 0.8); g.shake(0.15); g.sfx('whoosh'); }]],
+        hits: [{ f: 16, e: 30, x: [0.2, 4.0], y: [0, 2.2], grab: true, air: true }],
+        cinema: 'ultraAxe' }),
     },
   });
 }

@@ -99,7 +99,7 @@ addEventListener('keyup', e => { const k = KEYS[e.code]; if (k) pad1.h[k] = fals
 class Fighter {
   constructor(game, def, side) {
     this.g = game; this.def = def; this.side = side;
-    this.rig = new Rig(GLTF[def.id], { weaponHand: 'Right' });
+    this.rig = new Rig(GLTF[def.id], { weaponHand: 'Right', dual: !!def.dual, stretch: def.stretch || 0 });
     this.group = new THREE.Group(); this.turn = new THREE.Group(); this.group.add(this.turn);
     const s = def.height / this.rig.height; this.turn.scale.setScalar(s); this.turn.add(this.rig.root);
     this.rig.root.position.y = 0;
@@ -109,7 +109,7 @@ class Fighter {
     const sh = new THREE.Mesh(new THREE.CircleGeometry(0.55, 24), new THREE.MeshBasicMaterial({ map: TEX.glow, color: 0x000000, transparent: true, opacity: 0.55, depthWrite: false }));
     sh.rotation.x = -Math.PI / 2; sh.position.y = 0.01; sh.renderOrder = 2; scene.add(sh); this.shadow = sh;
     this.trail = new Trail(scene, def.trail, 14);
-    this.trail2 = def.fist ? new Trail(scene, def.trail, 12) : null;
+    this.trail2 = def.fist || def.dual ? new Trail(scene, def.dual ? def.trail2 : def.trail, def.dual ? 14 : 12) : null;
     this.reset(side);
   }
   reset(side) {
@@ -128,7 +128,7 @@ class Fighter {
   canAct() { return ['stand', 'crouch'].includes(this.state); }
   startMove(id, opts = {}) {
     const m = this.def.moves[id]; if (!m) return false;
-    this.move = m; this.moveId = id; this.mf = 0; this.state = 'attack'; this.connected = false; this.hitIds = new Set(); this.chainWin = 0;
+    this.move = m; this.moveId = id; this.useId = (this.useId || 0) + 1; this.mf = 0; this.state = 'attack'; this.connected = false; this.hitIds = new Set(); this.chainWin = 0;
     this.counterArmed = !!m.counter; this.airMove = !!m.air; this.crouch = !!m.crouch;
     if (m.type === 'special') { this.sp = Math.min(1000, this.sp + 25); }
     if (!m.air && !m.jump) this.vx = 0;
@@ -183,7 +183,7 @@ class Fighter {
     else if (this.state === 'focus') this.updateFocus(pad);
     this.physics();
   }
-  toStand() { this.state = 'stand'; this.t = 0; this.move = null; this.crouch = false; this.counterArmed = false; this.focusArmor = false; }
+  toStand() { const c = this.rig.cur; if (Math.abs(c.hry) > Math.PI) c.hry = Math.atan2(Math.sin(c.hry), Math.cos(c.hry)); this.state = 'stand'; this.t = 0; this.move = null; this.crouch = false; this.counterArmed = false; this.focusArmor = false; }
   tryActions(air = false) {
     const g = this.g, pad = this.pad(), H = pad.h, o = this.opp;
     const fwd = this.dir > 0 ? 'right' : 'left', back = this.dir > 0 ? 'left' : 'right';
@@ -343,6 +343,11 @@ class Fighter {
       this.trail.push(r, r.clone().lerp(rf, 0.6), on && (ft === 'R' || ft === 'B'));
       this.trail2.push(l, l.clone().lerp(lf, 0.6), on && (ft === 'L' || ft === 'B'));
     } else {
+      if (this.def.dual) {
+        const onL = this.state === 'attack' && this.move?.trailL && this.mf >= this.move.trailL[0] && this.mf <= this.move.trailL[1];
+        const tl = this.rig.tipWorldL(V()), bl = this.rig.buttWorldL(V());
+        this.trail2.push(tl, tl.clone().lerp(bl, 0.5), onL);
+      }
       const tip = this.rig.tipWorld(V()), butt = this.rig.buttWorld(V());
       const base = tip.clone().lerp(butt, this.def.id === 'sword' ? 0.75 : 0.45);
       this.trail.push(tip, base, on);
@@ -451,7 +456,7 @@ class Game {
       this.pushApart(A, B);
       this.updateProjs();
       if (this.state === 'fight' || this.state === 'ko') { this.checkHits(A, B); this.checkHits(B, A); }
-      for (const F of this.fighters) { F.dmgTrail += (F.hp - F.dmgTrail) * (F.state === 'hit' || F.state === 'airhit' || F.state === 'held' ? 0.0 : 0.06); if (F.combo && F.state !== 'hit' && F.state !== 'airhit' && F.state !== 'held' && F.state !== 'crumple' && F.state !== 'kd') { this.opp(F).comboShown = 0; F.combo = 0; F.comboDmg = 0; F.juggle = 0; } }
+      for (const F of this.fighters) { F.dmgTrail += (F.hp - F.dmgTrail) * (F.state === 'hit' || F.state === 'airhit' || F.state === 'held' ? 0.0 : 0.06); if (F.combo && F.state !== 'hit' && F.state !== 'airhit' && F.state !== 'held' && F.state !== 'crumple' && F.state !== 'kd') { this.opp(F).comboShown = 0; F.combo = 0; F.comboDmg = 0; F.juggle = 0; F.repKey = null; F.repN = 0; F.repTok = null; } }
       if (this.opts.mode === 'training') for (const F of this.fighters) { if (F.state === 'stand' && this.opp(F).state !== 'attack' && !this.cine) { F.hp = Math.min(F.maxhp, F.hp + 6); } F.sp = 1000; F.rev = Math.max(F.rev, 500); }
       if (this.state === 'fight') {
         if (++this.timerF >= 60 && !this.cine) { this.timerF = 0; if (this.opts.mode !== 'training') this.timer--; if (this.timer <= 0) { const w = A.hp > B.hp ? A : B.hp > A.hp ? B : null; this.ui.announce('TIME', 'ko'); this.endRound(w); } }
@@ -530,6 +535,13 @@ class Game {
     // juggle rules
     const airborne = D.state === 'airhit' || D.y > 0.05;
     if (D.state === 'airhit') { if (D.juggle >= 5 && m.type === 'normal') return; if (!(h.air || h.juggle || m.type !== 'normal' || D.juggle < 2)) return; D.juggle += (h.juggle || 1); }
+    // repeat-skill limit: the same special can connect at most twice in one combo,
+    // unless a different special / super / ultra connects in between
+    if (m.type === 'special') {
+      const key = m.repKey ?? A.moveId, tok = m.tok ?? (A.side + ':' + A.useId);
+      if (D.repTok !== tok) { D.repTok = tok; if (D.repKey === key) D.repN++; else { D.repKey = key; D.repN = 1; } }
+      if (D.repN > 2 && D.combo > 0) return;
+    } else if (m.type === 'super' || m.type === 'ultra') { D.repKey = null; D.repN = 0; }
     // counter hit
     const ch = D.state === 'attack' && D.mf < (D.move?.hits[0]?.f ?? 0);
     // damage scaling
@@ -580,7 +592,7 @@ class Game {
     if (A.def.id === 'sword') { fx.burst(pos, 0x24243a, 6, 3, 0.22, 0.5, { mul: 1 }); }
   }
   // ---------- projectiles ----------
-  spawnProj(F, kind, o) { const p = this.makeProj(F, kind, o); if (p) this.projs.push(p); return p; }
+  spawnProj(F, kind, o) { const p = this.makeProj(F, kind, o); if (p) { p.srcMove = F.moveId; p.uid = F.side + ':' + F.useId; this.projs.push(p); } return p; }
   updateProjs() {
     const keep = [];
     for (const p of this.projs) {
@@ -594,7 +606,7 @@ class Game {
         if (hb && D.inv <= 0 && p.cool <= 0 && !(p.x + p.w < hb.x0 || p.x - p.w > hb.x1 || p.y + p.h < hb.y0 || p.y - p.h > hb.y1)) {
           const last = p.kdLast && p.hitsLeft === 1; const h = { dmg: p.dmg, stun: p.stun, bstun: p.bstun || 14, push: p.push ?? 1.2, launch: last ? 8 : p.launch, kd: p.kd || last, low: p.low, air: true, chip: p.chip ?? Math.round(p.dmg * 0.15), hs: p.hs || 6, col: p.col, fx: p.fx || 'blunt' };
           const owner = p.owner; const saveMove = owner.move;
-          const fakeM = { type: p.type || 'special', hits: [] };
+          const fakeM = { type: p.type || 'special', hits: [], repKey: p.srcMove, tok: 'p' + p.uid };
           const dirSave = owner.dir; owner.dir = p.dirX;
           this.resolveHit(owner, D, h, fakeM, { x: Math.max(hb.x0, Math.min(hb.x1, p.x)), y: Math.max(hb.y0 + 0.3, Math.min(hb.y1 - 0.2, p.y)) });
           owner.dir = dirSave;

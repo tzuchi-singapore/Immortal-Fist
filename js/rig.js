@@ -24,6 +24,8 @@ export const CHANNELS = [
   'llp', 'llr', 'lly', 'llk', 'llf',              // left leg: pitch fwd, roll out, yaw, knee, foot
   'rlp', 'rlr', 'rly', 'rlk', 'rlf',
   'aim', 'aimx', 'aimy', 'aimz',                  // weapon aim weight + optional explicit direction
+  'aiml', 'laimx', 'laimy', 'laimz',              // left-hand weapon aim (dual wield)
+  'lst', 'rst',                                   // arm stretch (extra reach) left / right
   'ground'                                        // 1 = plant feet on floor
 ];
 export function emptyPose() { const p = {}; for (const c of CHANNELS) p[c] = 0; p.ground = 1; return p; }
@@ -35,7 +37,8 @@ for (const c of ['lae', 'rae']) STIFF[c] = 380;
 for (const c of ['law', 'raw', 'lwy', 'rwy']) STIFF[c] = 300;
 for (const c of ['nx', 'ny', 'nz']) STIFF[c] = 220;
 for (const c of ['cx', 'cy', 'cz']) STIFF[c] = 420;
-for (const c of ['aim', 'aimx', 'aimy', 'aimz', 'ground']) STIFF[c] = 900;
+for (const c of ['aim', 'aimx', 'aimy', 'aimz', 'aiml', 'laimx', 'laimy', 'laimz', 'ground']) STIFF[c] = 900;
+for (const c of ['lst', 'rst']) STIFF[c] = 700;
 
 export class Rig {
   constructor(gltf, opt = {}) {
@@ -87,6 +90,7 @@ export class Rig {
     this.footBind = Math.min(bw('LeftFoot').y, bw('RightFoot').y);
     // weapon tip: farthest vertex mostly owned by RightHand
     this.findWeapon(opt.weaponHand || 'Right');
+    if (opt.dual) { const wR = this.weapon; this.findWeapon('Left'); this.weaponL = this.weapon; this.weapon = wR; }
     // state
     this.cur = emptyPose(); this.vel = {}; for (const c of CHANNELS) this.vel[c] = 0;
     this.D = new Map(); this.W = new Map();
@@ -175,22 +179,22 @@ export class Rig {
       this.armD[side] = { up, fore, hand };
     }
     // weapon aim (wrist corrects so blade leads)
-    const W = this.weapon;
-    if (W && p.aim > 0.001) {
-      const side = this.opt.weaponHand || 'Right';
+    const aimHand = (side, W, w, ax, ay, az) => {
+      if (!W || w <= 0.001) return;
       const hd = D.get(B[side + 'Hand']);
       const cur = W.bindDir.clone().applyQuaternion(hd);
       let want;
-      if (Math.abs(p.aimx) + Math.abs(p.aimy) + Math.abs(p.aimz) > 0.05) want = _v.set(p.aimx, p.aimy, p.aimz).normalize().applyQuaternion(yawOnly);
+      if (Math.abs(ax) + Math.abs(ay) + Math.abs(az) > 0.05) want = new THREE.Vector3(ax, ay, az).normalize().applyQuaternion(yawOnly);
       else {
         const foreDir = this.arm[side].foreBind.clone().applyQuaternion(this.armD[side].fore);
         const fwd = Z.clone().applyQuaternion(chest);
-        want = foreDir.multiplyScalar(0.8).add(fwd).add(_v2.set(0, 0.2, 0)).normalize();
+        want = foreDir.multiplyScalar(0.8).add(fwd).add(new THREE.Vector3(0, 0.2, 0)).normalize();
       }
-      const corr = new THREE.Quaternion().setFromUnitVectors(cur, want.clone().normalize());
-      const blended = I.clone().slerp(corr, Math.min(1, p.aim));
-      D.set(B[side + 'Hand'], blended.multiply(hd));
-    }
+      const corr = new THREE.Quaternion().setFromUnitVectors(cur, want);
+      D.set(B[side + 'Hand'], I.clone().slerp(corr, Math.min(1, w)).multiply(hd));
+    };
+    aimHand(this.opt.weaponHand || 'Right', this.weapon, p.aim, p.aimx, p.aimy, p.aimz);
+    if (this.weaponL) aimHand('Left', this.weaponL, p.aiml, p.laimx, p.laimy, p.laimz);
     // legs (character-frame relative, only follow hips yaw)
     for (const [side, s, pre] of [['Left', 1, 'll'], ['Right', -1, 'rl']]) {
       const L = this.leg[side];
@@ -213,6 +217,12 @@ export class Rig {
       b.quaternion.copy(pw.clone().invert().multiply(world));
       Wq.set(b, world);
     }
+    // arm stretch (lengthen forearm & hand offsets for extra reach)
+    const base = this.opt.stretch || 0;
+    for (const [side, ch] of [['Left', 'lst'], ['Right', 'rst']]) {
+      const k = 1 + base + Math.max(-0.2, p[ch]);
+      for (const n of ['ForeArm', 'Hand']) { const b = B[side + n]; b.position.copy(this.bind.get(b).lp).multiplyScalar(k); }
+    }
     // hips translation
     const hb = this.bind.get(B.Hips), par = B.Hips.parent;
     const parB = this.bind.get(par);
@@ -234,6 +244,8 @@ export class Rig {
     }
   }
 
+  tipWorldL(out = new THREE.Vector3()) { const W = this.weaponL; if (!W) return this.bones.LeftHand.getWorldPosition(out); return out.copy(W.tipLocal).applyMatrix4(W.hand.matrixWorld); }
+  buttWorldL(out = new THREE.Vector3()) { const W = this.weaponL; if (!W) return this.bones.LeftHand.getWorldPosition(out); return out.copy(W.buttLocal).applyMatrix4(W.hand.matrixWorld); }
   tipWorld(out = new THREE.Vector3()) {
     if (!this.weapon) return this.bones.RightHand.getWorldPosition(out);
     return out.copy(this.weapon.tipLocal).applyMatrix4(this.weapon.hand.matrixWorld);

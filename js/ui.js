@@ -64,7 +64,7 @@ export class UI {
     s.querySelector('#o-guard').onclick = () => { g.opts.autoGuard = !g.opts.autoGuard; sfx('select'); refresh(); };
     s.querySelector('#o-stage').onclick = () => { stage = (stage + 1) % STAGE_LIST.length; sfx('select'); refresh(); };
     s.querySelector('#o-music').onclick = (e) => { const on = toggleMusic(); e.target.textContent = on ? '♪ MUSIC' : '♪ OFF'; };
-    s.querySelector('#rnd').onclick = () => { if (!pick[0]) pick[0] = ROSTER[(Math.random() * 4) | 0].id; const others = ROSTER.filter(r => r.id !== pick[0]); pick[1] = others[(Math.random() * others.length) | 0].id; step = 1; sfx('select'); refresh(); };
+    s.querySelector('#rnd').onclick = () => { if (!pick[0]) pick[0] = ROSTER[(Math.random() * ROSTER.length) | 0].id; const others = ROSTER.filter(r => r.id !== pick[0]); pick[1] = others[(Math.random() * others.length) | 0].id; step = 1; sfx('select'); refresh(); };
     s.querySelector('#go').onclick = () => { sfx('super'); this.vs(pick[0], pick[1], stage); };
     refresh();
   }
@@ -214,4 +214,5 @@ const QUOTES = {
   ice: '冰心不改，寒枪无情。A frozen heart never wavers.',
   earth: '山不动，我不退。Like the mountain, I do not yield.',
   soul: '万魂归幡，汝亦不例外。Every soul returns to my banner — yours too.',
+  axe: '风起之处，斧光所至。Where the wind rises, my axes follow.',
 };
