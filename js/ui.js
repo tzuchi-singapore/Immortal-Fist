@@ -35,6 +35,7 @@ export class UI {
     const s = h('div', 'screen select');
     s.innerHTML = `<div class="sel-head"><span class="cn">选择仙修</span> CHOOSE YOUR FIGHTER</div>
       <div class="sel-sub" id="selsub">PLAYER 1 — pick your fighter</div>
+      <div class="picks"><div class="pk" id="pk1"></div><div class="pvs">VS</div><div class="pk c" id="pk2"></div></div>
       <div class="cards"></div>
       <div class="sel-opts">
         <div class="opt" id="o-mode"></div><div class="opt" id="o-diff"></div><div class="opt" id="o-guard"></div><div class="opt" id="o-stage"></div><div class="opt" id="o-music">♪ MUSIC</div>
@@ -50,13 +51,15 @@ export class UI {
       s.querySelector('#o-guard').textContent = 'AUTO GUARD: ' + (g.opts.autoGuard ? 'ON' : 'OFF');
       s.querySelector('#o-stage').textContent = 'STAGE: ' + STAGE_LIST[stage].name;
       cards.querySelectorAll('.card').forEach(c => { c.classList.toggle('p1', c.dataset.id === pick[0]); c.classList.toggle('p2', c.dataset.id === pick[1]); });
-      s.querySelector('#selsub').textContent = step === 0 ? 'PLAYER 1 — pick your fighter' : 'Now pick the CPU opponent (or Random)';
+      s.querySelector('#selsub').textContent = step === 0 ? 'PLAYER 1 — pick your fighter' : 'Now pick the CPU opponent (or Random) · tap a name above to change';
       s.querySelector('#go').disabled = !(pick[0] && pick[1]);
+      const pk = (el, id, who) => { const R = ROSTER.find(r => r.id === id); el.innerHTML = R ? `<div class="pi" style="background-image:url(${R.portrait})"></div><div class="pn"><span class="cn">${R.cn}</span> ${R.name}<small>${R.title} · ${R.sub}</small></div>` : `<div class="pi"></div><div class="pn">${who}<small>tap a fighter</small></div>`; };
+      pk(s.querySelector('#pk1'), pick[0], '1P'); pk(s.querySelector('#pk2'), pick[1], 'CPU');
     };
     for (const R of ROSTER) {
       const c = h('div', 'card'); c.dataset.id = R.id;
       c.innerHTML = `<div class="pimg" style="background-image:url(${R.portrait})"></div><div class="cinfo"><div class="cn">${R.cn}</div><div class="en">${R.name}</div><div class="ti">${R.title} · ${R.sub}</div></div><div class="tagp1">1P</div><div class="tagp2">CPU</div>`;
-      c.onclick = () => { initAudio(); sfx('select'); if (step === 0) { pick[0] = R.id; step = 1; } else { pick[1] = R.id; } refresh(); };
+      c.onclick = () => { initAudio(); sfx('select'); if (step === 0) { pick[0] = R.id; step = 1; } else if (R.id === pick[0] && !pick[1]) { pick[0] = null; step = 0; } else { pick[1] = R.id; } refresh(); };
       cards.appendChild(c);
     }
     s.querySelector('#o-mode').onclick = () => { modeI = (modeI + 1) % 2; g.opts.mode = modes[modeI][0]; sfx('select'); refresh(); };
@@ -64,6 +67,8 @@ export class UI {
     s.querySelector('#o-guard').onclick = () => { g.opts.autoGuard = !g.opts.autoGuard; sfx('select'); refresh(); };
     s.querySelector('#o-stage').onclick = () => { stage = (stage + 1) % STAGE_LIST.length; sfx('select'); refresh(); };
     s.querySelector('#o-music').onclick = (e) => { const on = toggleMusic(); e.target.textContent = on ? '♪ MUSIC' : '♪ OFF'; };
+    s.querySelector('#pk1').onclick = () => { pick[0] = null; step = 0; sfx('select'); refresh(); };
+    s.querySelector('#pk2').onclick = () => { pick[1] = null; sfx('select'); refresh(); };
     s.querySelector('#rnd').onclick = () => { if (!pick[0]) pick[0] = ROSTER[(Math.random() * ROSTER.length) | 0].id; const others = ROSTER.filter(r => r.id !== pick[0]); pick[1] = others[(Math.random() * others.length) | 0].id; step = 1; sfx('select'); refresh(); };
     s.querySelector('#go').onclick = () => { sfx('super'); this.vs(pick[0], pick[1], stage); };
     refresh();
